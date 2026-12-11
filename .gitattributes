@@ -1,0 +1,6 @@
+.claude/ export-ignore
+docs/archive/ export-ignore
+docs/ADR-001-TUI-vs-GUI.md export-ignore
+docs/AUDIT-2026-04-22.md export-ignore
+docs/PROJECT-REVIEW-REPORT.md export-ignore
+"Design System Inspired by Claude.md" export-ignore

@@ -1,0 +1,477 @@
+@import "tailwindcss";
+
+@theme {
+  /* Brand — Iron Clay palette */
+  --color-primary: #9e3728;
+  --color-primary-hover: #7e2c20;
+  --color-primary-text: #9e3728;
+  --color-primary-text-hover: #7e2c20;
+  --color-primary-foreground: #ffffff;
+  --color-primary-light: #f0ddd9;
+  --color-sidebar-bg: #3d3d3a;
+  --color-sidebar-hover: #4d4c48;
+  --color-sidebar-active: #30302e;
+  --color-surface: #f5efd8;
+  --color-surface-alt: #ede5cc;
+  --color-border: #87806d;
+  --color-text: #141413;
+  --color-text-muted: #5e5d59;
+  --color-success: #3d7a3e;
+  --color-success-text: #356b36;
+  --color-success-foreground: #ffffff;
+  --color-warning: #a67c1a;
+  --color-warning-text: #7a5f0f;
+  --color-warning-foreground: #141413;
+  --color-danger: #b53333;
+  --color-danger-text: #b53333;
+  --color-danger-foreground: #ffffff;
+
+  /* Semantic light background tints — warm-shifted */
+  --color-success-light: #e4eed4;
+  --color-warning-light: #f5ecd0;
+  --color-danger-light: #f5dcd0;
+  --color-info-light: #e3dfd0;
+  --color-accent-light: #ece4d4;
+
+  /* Status badge colors — warm-toned */
+  --color-status-gray-bg: #e8e2ce;
+  --color-status-gray-text: #4d4c48;
+  --color-status-blue-bg: #ddd9c8;
+  --color-status-blue-text: #4d4c48;
+  --color-status-yellow-bg: #f0e5c0;
+  --color-status-yellow-text: #7a5f0f;
+  --color-status-green-bg: #dce8d0;
+  --color-status-green-text: #2d5e2e;
+  --color-status-green-strong-bg: #c8ddb8;
+  --color-status-green-strong-text: #1e4a1f;
+  --color-status-red-bg: #f0d5c8;
+  --color-status-red-text: #9e3728;
+  --color-status-orange-bg: #f0dec8;
+  --color-status-orange-text: #8a4a1a;
+  --color-status-muted-bg: #e0d5b8;
+  --color-status-muted-text: #5e5d59;
+
+  /* Elevation — ring shadows, not drop shadows */
+  --shadow-card: 0px 0px 0px 1px #e3d9c0;
+  --shadow-modal: 0px 0px 0px 1px #c9c0a5, rgba(0,0,0,0.05) 0px 4px 24px;
+
+  /* Brand extras */
+  --color-coral: #b8432f;
+  --color-warm-sand: #e0d5b8;
+  --color-ring-warm: #c9c0a5;
+  --color-border-warm: #d9ceb4;
+  --color-stone-gray: #87867f;
+  --color-warm-silver: #b0aea5;
+  --color-focus-blue: #3898ec;
+
+  /* Typography */
+  --font-serif: 'Lora', Georgia, serif;
+  --font-sans: 'Inter', system-ui, Arial, sans-serif;
+  --font-mono: 'JetBrains Mono', 'Courier New', monospace;
+
+  /* Radius scale — generous, soft */
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-xl: 16px;
+  --radius-2xl: 24px;
+}
+
+/* Dark mode overrides — Near Black + warm neutrals */
+.dark {
+  --color-primary: #b8432f;
+  --color-primary-hover: #d4604c;
+  --color-primary-text: #e6806e;
+  --color-primary-text-hover: #f09a88;
+  --color-primary-foreground: #ffffff;
+  --color-primary-light: #3a2420;
+  --color-sidebar-bg: #0a0a09;
+  --color-sidebar-hover: #1e1e1c;
+  --color-sidebar-active: #000000;
+  --color-surface: #30302e;
+  --color-surface-alt: #141413;
+  --color-border: #7d7b74;
+  --color-text: #ede5cc;
+  --color-text-muted: #b0aea5;
+  --color-success: #5fa860;
+  --color-success-text: #86c887;
+  --color-success-foreground: #141413;
+  --color-warning: #d4a62a;
+  --color-warning-text: #d4a62a;
+  --color-warning-foreground: #141413;
+  --color-danger: #c34242;
+  --color-danger-text: #ef8585;
+  --color-danger-foreground: #ffffff;
+
+  --color-success-light: #1e3520;
+  --color-warning-light: #352a10;
+  --color-danger-light: #3a1a1a;
+  --color-info-light: #2a2820;
+  --color-accent-light: #2e2820;
+
+  --color-status-gray-bg: #3d3d3a;
+  --color-status-gray-text: #b0aea5;
+  --color-status-blue-bg: #2a2820;
+  --color-status-blue-text: #d9ceb4;
+  --color-status-yellow-bg: #352a10;
+  --color-status-yellow-text: #d4a62a;
+  --color-status-green-bg: #1e3520;
+  --color-status-green-text: #86c887;
+  --color-status-green-strong-bg: #264a27;
+  --color-status-green-strong-text: #a8d8a9;
+  --color-status-red-bg: #3a1a1a;
+  --color-status-red-text: #d88080;
+  --color-status-orange-bg: #3a2410;
+  --color-status-orange-text: #d4905a;
+  --color-status-muted-bg: #3d3d3a;
+  --color-status-muted-text: #b0aea5;
+
+  --shadow-card: 0px 0px 0px 1px #3d3d3a;
+  --shadow-modal: 0px 0px 0px 1px #4d4c48, rgba(0,0,0,0.2) 0px 4px 24px;
+}
+
+/* Semantic foregrounds are separate from solid action colors. A single brand
+   color cannot contrast with both white button text and dark content surfaces. */
+.text-primary { color: var(--color-primary-text); }
+.text-success { color: var(--color-success-text); }
+.text-warning { color: var(--color-warning-text); }
+.text-danger { color: var(--color-danger-text); }
+.hover\:text-primary:hover { color: var(--color-primary-text); }
+.hover\:text-primary-hover:hover { color: var(--color-primary-text-hover); }
+.hover\:text-success:hover { color: var(--color-success-text); }
+.hover\:text-warning:hover { color: var(--color-warning-text); }
+.hover\:text-danger:hover { color: var(--color-danger-text); }
+.border-primary { border-color: var(--color-primary-text); }
+.ring-primary { --tw-ring-color: var(--color-primary-text); }
+
+body {
+  margin: 0;
+  font-family: var(--font-sans);
+  background-color: var(--color-surface-alt);
+  color: var(--color-text);
+  line-height: 1.60;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+input, select, textarea {
+  background-color: var(--color-surface);
+  color: var(--color-text);
+}
+
+/* WebKitGTK may paint a native closed select with the OS light palette even
+   when its menu and CSS colors are dark. Own the closed control chrome so all
+   filter and form selects follow the active application theme. */
+select {
+  -webkit-appearance: none;
+  appearance: none;
+  color-scheme: light;
+  background-color: var(--color-surface);
+  color: var(--color-text);
+  background-image:
+    linear-gradient(45deg, transparent 50%, var(--color-text-muted) 50%),
+    linear-gradient(135deg, var(--color-text-muted) 50%, transparent 50%);
+  background-position:
+    calc(100% - 0.8rem) calc(50% - 0.1rem),
+    calc(100% - 0.55rem) calc(50% - 0.1rem);
+  background-size: 0.25rem 0.25rem, 0.25rem 0.25rem;
+  background-repeat: no-repeat;
+  padding-right: 2rem !important;
+}
+
+.dark select {
+  color-scheme: dark;
+}
+
+select option {
+  background-color: var(--color-surface);
+  color: var(--color-text);
+}
+
+/* Themed scrollbars */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--color-border);
+  border-radius: 4px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--color-text-muted);
+}
+
+/* Sidebar scrollbar — always dark since sidebar is always dark */
+aside ::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.15);
+}
+aside ::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.3);
+}
+
+/* Firefox scrollbar support */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-border) transparent;
+}
+aside {
+  scrollbar-color: rgba(255, 255, 255, 0.15) transparent;
+}
+
+/* Card and modal elevation — auto-apply to content cards */
+.bg-surface.rounded-lg.border {
+  box-shadow: var(--shadow-card);
+}
+
+.modal {
+  box-shadow: var(--shadow-modal);
+}
+
+/* Focus rings for keyboard navigation (WCAG 2.1 AA) — sole cool color */
+button:focus-visible,
+a:focus-visible,
+[tabindex]:focus-visible {
+  outline: 2px solid var(--color-focus-blue);
+  outline-offset: 2px;
+  border-radius: var(--radius-sm);
+}
+
+input:focus-visible,
+textarea:focus-visible,
+select:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px var(--color-focus-blue);
+}
+
+/* Smooth table row hover transitions */
+tbody tr {
+  transition: background-color 150ms ease;
+}
+
+/* Disabled button improvements */
+button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* -----------------------------------------------------------------------
+   AI Chat — Markdown rendering inside assistant bubbles
+   ----------------------------------------------------------------------- */
+
+.ai-markdown strong { font-weight: 600; }
+.ai-markdown em { font-style: italic; }
+
+.ai-markdown .ai-h3 {
+  font-size: 0.8125rem;
+  font-weight: 700;
+  margin: 0.75em 0 0.25em;
+  line-height: 1.3;
+}
+.ai-markdown .ai-h4 {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  margin: 0.5em 0 0.2em;
+  line-height: 1.3;
+}
+
+.ai-markdown .ai-ul,
+.ai-markdown .ai-ol {
+  margin: 0.35em 0;
+  padding-left: 1.25em;
+}
+.ai-markdown .ai-ul { list-style-type: disc; }
+.ai-markdown .ai-ol { list-style-type: decimal; }
+.ai-markdown .ai-li,
+.ai-markdown .ai-li-num {
+  margin: 0.15em 0;
+  line-height: 1.5;
+}
+
+.ai-markdown .ai-code-block {
+  display: block;
+  background: var(--color-sidebar-bg);
+  color: var(--color-text);
+  border-radius: 8px;
+  padding: 0.6em 0.8em;
+  margin: 0.5em 0;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  line-height: 1.5;
+  overflow-x: auto;
+  white-space: pre;
+}
+.dark .ai-markdown .ai-code-block {
+  background: #1a1a18;
+}
+
+.ai-markdown .ai-inline-code {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: 4px;
+  padding: 0.1em 0.35em;
+  font-family: var(--font-mono);
+  font-size: 0.8em;
+}
+
+.ai-markdown .ai-para-break {
+  height: 0.5em;
+}
+
+/* Code language label (top-right of code block) */
+.ai-markdown .ai-code-lang {
+  font-family: var(--font-mono);
+  font-size: 0.65rem;
+  color: var(--color-text-muted);
+  text-align: right;
+  margin-bottom: -0.25em;
+  padding-right: 0.4em;
+  opacity: 0.7;
+}
+
+/* Horizontal rule */
+.ai-markdown .ai-hr {
+  border: none;
+  border-top: 1px solid var(--color-border);
+  margin: 0.6em 0;
+}
+
+/* Tables */
+.ai-markdown .ai-table-wrap {
+  overflow-x: auto;
+  margin: 0.4em 0;
+  border-radius: 6px;
+  border: 1px solid var(--color-border);
+}
+.ai-markdown .ai-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.75rem;
+  line-height: 1.4;
+}
+.ai-markdown .ai-table th,
+.ai-markdown .ai-table td {
+  padding: 0.35em 0.6em;
+  text-align: left;
+  border-bottom: 1px solid var(--color-border);
+  white-space: nowrap;
+}
+.ai-markdown .ai-table th {
+  font-weight: 600;
+  background: var(--color-surface);
+  position: sticky;
+  top: 0;
+}
+.ai-markdown .ai-table tbody tr:last-child td {
+  border-bottom: none;
+}
+.ai-markdown .ai-table tbody tr:hover {
+  background: var(--color-surface);
+}
+.dark .ai-markdown .ai-table th {
+  background: var(--color-sidebar-bg);
+}
+
+/* h5 — used for #### headers */
+.ai-markdown .ai-h5 {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  margin: 0.4em 0 0.15em;
+  line-height: 1.3;
+  color: var(--color-text-muted);
+}
+
+/* Entrance animation for streaming bubble */
+@keyframes ai-slide-in {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.animate-in {
+  animation: ai-slide-in 0.15s ease-out;
+}
+
+@keyframes fade-in {
+  from { opacity: 0; transform: translateY(-4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.animate-fade-in {
+  animation: fade-in 0.15s ease-out;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+.animate-spin {
+  animation: spin 0.8s linear infinite;
+}
+
+@keyframes slide-in-right {
+  from { transform: translateX(100%); opacity: 0; }
+  to   { transform: translateX(0); opacity: 1; }
+}
+
+.animate-slide-in {
+  animation: slide-in-right 0.2s ease-out;
+}
+
+@media print {
+  body {
+    background: #f5efd8;
+    color: #141413;
+  }
+  .dark {
+    --color-primary-text: #9e3728;
+    --color-primary-text-hover: #7e2c20;
+    --color-primary-foreground: #ffffff;
+    --color-surface: #f5efd8;
+    --color-surface-alt: #ede5cc;
+    --color-border: #87806d;
+    --color-text: #141413;
+    --color-text-muted: #5e5d59;
+    --color-success-text: #356b36;
+    --color-warning-text: #7a5f0f;
+    --color-danger-text: #b53333;
+    --color-status-gray-bg: #e8e2ce;
+    --color-status-gray-text: #4d4c48;
+    --color-status-blue-bg: #ddd9c8;
+    --color-status-blue-text: #4d4c48;
+    --color-status-green-bg: #dce8d0;
+    --color-status-green-text: #2d5e2e;
+    --color-status-red-bg: #f0d5c8;
+    --color-status-red-text: #9e3728;
+  }
+  .print\:hidden {
+    display: none !important;
+  }
+  .print\:border-none {
+    border: none !important;
+  }
+  .print\:shadow-none {
+    box-shadow: none !important;
+  }
+  .print\:p-0 {
+    padding: 0 !important;
+  }
+  nav, aside {
+    display: none !important;
+  }
+  .print\:block {
+    display: block !important;
+  }
+  .print\:mb-2 {
+    margin-bottom: 0.5rem !important;
+  }
+  .print\:mb-4 {
+    margin-bottom: 1rem !important;
+  }
+  @page {
+    size: landscape;
+    margin: 0.5in;
+  }
+}

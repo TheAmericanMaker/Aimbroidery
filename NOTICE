@@ -1,0 +1,56 @@
+Aimbroidery (internal codename: shop-tools)
+Copyright 2026 Huginn Industries
+
+Primary author: James Sesler
+
+This product includes software developed by Huginn Industries and the
+project's open-source contributors.
+
+Licensed under the Apache License, Version 2.0. See the LICENSE file for
+the full license text.
+
+---
+
+This repository contains the open-source desktop application. The hosted
+cloud backend (license/billing service, AI proxy, admin console, and its web
+portal frontends) is a separate, proprietary component and is not included in
+this repository.
+
+This software depends on third-party open-source components, each distributed
+under its own license. Dependency identities and versions are recorded in
+package.json / pnpm-lock.yaml and src-tauri/Cargo.toml / Cargo.lock. Source
+snapshot publication does not include installed dependencies or compiled
+artifacts; binary distributions must retain the applicable third-party license
+and attribution notices from the dependencies they bundle. The generated
+`src-tauri/THIRD-PARTY-NOTICES.txt` file is included in native application
+bundles together with this NOTICE and the Apache-2.0 LICENSE.
+
+---
+
+Portions of src/lib/ai/compaction.ts and src/lib/ai/sessionBridge.ts are
+adapted from pi-coding-agent (https://github.com/badlogic/pi-mono, published
+as @mariozechner/pi-coding-agent): the compaction cut-point and token-estimate
+logic, the summarization prompts, and the session-context builder. That code
+is distributed under the following license:
+
+MIT License
+
+Copyright (c) 2025 Mario Zechner
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.

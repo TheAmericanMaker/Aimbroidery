@@ -1,0 +1,79 @@
+name: Bug Report
+description: Report a problem so we can fix it
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time to file a bug report. Please do not include
+        any secrets, license keys, or personal customer data in this report.
+        For security vulnerabilities, see SECURITY.md instead — do not file them here.
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: A clear description of the bug and what you expected to happen.
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Steps to reproduce
+      description: How can we reproduce the issue?
+      placeholder: |
+        1. Go to '...'
+        2. Click on '...'
+        3. See error
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: App version
+      description: Which version are you running? (Help → About, or the release tag)
+    validations:
+      required: true
+  - type: dropdown
+    id: os
+    attributes:
+      label: Operating system
+      options:
+        - Windows
+        - macOS
+        - Linux
+    validations:
+      required: true
+  - type: dropdown
+    id: database
+    attributes:
+      label: Database backend
+      options:
+        - SQLite (single-user)
+        - PostgreSQL (multi-workstation)
+        - Not sure
+    validations:
+      required: false
+  - type: textarea
+    id: linux-environment
+    attributes:
+      label: Linux graphics environment (Linux display issues only)
+      description: Run these commands in a terminal and paste the output. Skip this field on Windows or macOS.
+      placeholder: |
+        Distribution and version:
+        Desktop environment:
+        Package format: RPM / DEB / AppImage / direct binary
+
+        $ echo "session=$XDG_SESSION_TYPE wayland_display=$WAYLAND_DISPLAY"
+        $ lspci -nnk | grep -A4 -Ei 'VGA|3D|Display'
+        $ nvidia-smi 2>/dev/null || true
+        $ pkg-config --modversion webkit2gtk-4.1 2>/dev/null || true
+    validations:
+      required: false
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs / screenshots
+      description: Paste any relevant log output or attach screenshots. Redact personal data.
+      render: shell
+    validations:
+      required: false

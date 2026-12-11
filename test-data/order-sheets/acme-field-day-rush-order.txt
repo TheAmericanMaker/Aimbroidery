@@ -1,0 +1,76 @@
+AIMBROIDERY DEMO SHOP - CUSTOMER ORDER SHEET
+Intake source: email attachment / phone follow-up
+
+Order number: TEST-2026-0411-A
+Date received: 2026-04-11
+Requested due date: 2026-04-18
+Rush: YES - customer needs pickup before 3:00 PM for Monday event setup.
+
+CUSTOMER
+Company: Acme Lakeshore Youth Soccer
+Contact: Dana Mitchell
+Phone: 616-555-0184
+Email: dana.mitchell@example.test
+Billing address:
+  4827 Harbor View Dr.
+  Lakeview, MI 49000
+
+ORDER SUMMARY
+Garment type: Performance polo
+Garment brand/style: Port Authority K540
+Garment color: Graphite Heather
+Garment source: Shop orders garments
+Supplier: SanMar
+Total quantity: 36
+
+SIZE BREAKDOWN
+Adult S: 4
+Adult M: 10
+Adult L: 12
+Adult XL: 8
+Adult 2XL: 2
+
+DECORATION
+Placement 1: Left chest
+Design name: Acme Soccer Shield
+File supplied: acme-soccer-shield-v3.pes
+Approx. size: 3.25 in wide
+Thread colors requested:
+  - Madeira 1172 / Navy
+  - Madeira 1104 / White
+  - Madeira 1086 / Kelly Green
+  - Madeira 1165 / Silver Grey
+
+Placement 2: Right sleeve
+Design name: Coach
+Text: COACH
+Thread color: Madeira 1104 / White
+Approx. size: 2.00 in wide
+Quantity for sleeve text: 8 shirts only, sizes XL and 2XL.
+
+PRICING NOTES
+Quoted unit price: 24.50
+Rush surcharge discussed: 15%
+Customer approved quote by email on 2026-04-11 at 10:42 AM.
+
+PRODUCTION NOTES
+Machine preference: Tajima 1 if available.
+Use tearaway backing unless the fabric stretches more than expected.
+Run one sew-out for approval before production.
+Customer is okay with slight thread substitution if exact navy is out of stock.
+
+DELIVERY / PICKUP
+Pickup at shop.
+Call Dana when ready.
+Hard deadline: 2026-04-18 3:00 PM.
+
+INTERNAL TEST EXPECTATIONS
+Expected customer/company: Acme Lakeshore Youth Soccer
+Expected quantity: 36
+Expected garment_type: Performance polo
+Expected garment_color: Graphite Heather
+Expected garment_brand_style: Port Authority K540
+Expected due_date: 2026-04-18
+Expected rush: yes
+Expected price_per_unit: 24.50
+Expected notes should preserve: size breakdown, left chest design, sleeve text exception, rush pickup deadline.

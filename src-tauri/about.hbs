@@ -1,0 +1,18 @@
+Aimbroidery Rust Third-Party Notices
+Generated from src-tauri/Cargo.lock with cargo-about.
+
+COMPONENTS
+==========
+{{#each crates}}
+{{package.name}} {{package.version}} — {{license}}
+{{#if package.repository}}Source: {{package.repository}}{{else}}Source: https://crates.io/crates/{{package.name}}{{/if}}
+{{/each}}
+
+LICENSE TEXTS
+=============
+{{#each overview}}
+------------------------------------------------------------------------------
+{{name}}
+------------------------------------------------------------------------------
+{{text}}
+{{/each}}
