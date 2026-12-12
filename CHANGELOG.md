@@ -2,7 +2,7 @@
 
 ## [Unreleased]
 
-## [1.1.2] - Unreleased (first public release; tag `v1.1.2`)
+## [1.1.2] - 2026-12-11 (first public release)
 
 ### Security
 - **npm advisories cleared (`pnpm audit --audit-level high` exits 0)** — dompurify 3.5.0 (GHSA-hrxw-jjj6-2g2j), react-router-dom ^7.18.5 (GHSA-2rq8-3rm6-2w8f, GHSA-qhgm-jj2j-75wj), vite ^7.3.7 (GHSA-587h-7wmj-h5pm), undici override ^7.30.1 (four advisories) and ws override ^8.23.0 (GHSA-37g9-w4hg-h9qr).
