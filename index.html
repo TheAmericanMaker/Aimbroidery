@@ -1,0 +1,354 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Aimbroidery: the desktop app for running an embroidery shop</title>
+<meta name="description" content="Aimbroidery keeps customers, designs, stitch files, quotes, orders, production, inventory and invoices in one offline-first desktop app. Free and open source for Windows, macOS and Linux.">
+<meta property="og:title" content="Aimbroidery">
+<meta property="og:description" content="The desktop app for running an embroidery shop. Offline-first, free and open source.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://theamericanmaker.github.io/Aimbroidery/">
+<link rel="icon" type="image/png" href="assets/favicon.png">
+<link rel="preload" href="assets/fonts/lora-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+@font-face{font-family:"Lora";src:url(assets/fonts/lora-latin-wght-normal.woff2) format("woff2");font-weight:400 700;font-style:normal;font-display:swap}
+@font-face{font-family:"Lora";src:url(assets/fonts/lora-latin-wght-italic.woff2) format("woff2");font-weight:400 700;font-style:italic;font-display:swap}
+@font-face{font-family:"Inter";src:url(assets/fonts/inter-latin-wght-normal.woff2) format("woff2");font-weight:100 900;font-style:normal;font-display:swap}
+
+:root{
+  --ink:#141413; --clay:#9e3728; --coral:#b8432f;
+  --parchment:#ede5cc; --ivory:#f5efd8; --sand:#e0d5b8; --dark:#30302e;
+  --charcoal:#4d4c48; --olive:#5e5d59; --stone:#87867f; --silver:#b0aea5;
+  --border:#e3d9c0; --border-warm:#d9ceb4; --ring:#c9c0a5; --focus:#3898ec;
+  --serif:"Lora",Georgia,serif; --sans:"Inter",system-ui,Arial,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,"Courier New",monospace;
+  --wrap:1200px;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+body{margin:0;background:var(--parchment);color:var(--ink);font:400 17px/1.6 var(--sans);-webkit-font-smoothing:antialiased}
+a{color:inherit}
+a:focus-visible,button:focus-visible{outline:2px solid var(--focus);outline-offset:3px;border-radius:6px}
+h1,h2,h3{font-family:var(--serif);font-weight:500;margin:0;text-wrap:balance}
+p{margin:0;text-wrap:pretty}
+code{font-family:var(--mono);font-size:.88em;background:var(--sand);padding:.1em .35em;border-radius:4px}
+.wrap{max-width:var(--wrap);margin:0 auto;padding:0 28px}
+.skip{position:absolute;left:-999px}.skip:focus{left:16px;top:12px;background:var(--ivory);padding:8px 12px;z-index:9}
+
+/* header */
+header.top{padding:22px 0}
+header.top .wrap{display:flex;align-items:center;justify-content:space-between;gap:24px}
+.wordmark{font-family:var(--serif);font-size:1.45rem;font-weight:500;text-decoration:none;letter-spacing:-.01em}
+nav.links{display:flex;gap:28px;font-size:.94rem}
+nav.links a{text-decoration:none;color:var(--charcoal)}
+nav.links a:hover{color:var(--clay)}
+@media (max-width:720px){nav.links a:not(.gh){display:none}}
+
+/* hero */
+.hero{padding:56px 0 96px}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:72px;align-items:start}
+.eyebrow{font-size:.75rem;letter-spacing:.12em;text-transform:uppercase;color:var(--olive);margin-bottom:22px}
+.hero h1{font-size:clamp(2.6rem,5.6vw,4.25rem);line-height:1.06;letter-spacing:-.02em}
+.hero h1 em{font-style:italic;color:var(--clay)}
+.lede{font-size:1.25rem;color:var(--charcoal);margin-top:26px;max-width:34em}
+.actions{display:flex;flex-wrap:wrap;gap:14px;margin-top:38px;align-items:center}
+.btn{display:inline-flex;align-items:center;gap:10px;min-height:48px;padding:0 22px;border-radius:12px;font:500 1rem var(--sans);text-decoration:none;transition:box-shadow .15s,background .15s}
+.btn-primary{background:var(--clay);color:var(--ivory);box-shadow:0 0 0 1px var(--clay)}
+.btn-primary:hover{background:#8a2f22}
+.btn-sand{background:var(--sand);color:var(--charcoal);border-radius:8px;box-shadow:0 0 0 1px var(--ring)}
+.btn-sand:hover{box-shadow:0 0 0 2px var(--ring)}
+.meta{margin-top:20px;font-size:.88rem;color:var(--stone)}
+
+/* order thread (hero aside) */
+.ticket{background:var(--ivory);border:1px solid var(--border);border-radius:16px;padding:28px 30px 30px;box-shadow:rgba(0,0,0,.05) 0 4px 24px}
+.ticket-head{display:flex;flex-wrap:wrap;gap:4px 16px;justify-content:space-between;align-items:baseline;border-bottom:1px dashed var(--border-warm);padding-bottom:14px;margin-bottom:18px}
+.ticket-head span:first-child{font-family:var(--serif);font-size:1.15rem}
+.ticket-head span:last-child{font-size:.75rem;letter-spacing:.1em;text-transform:uppercase;color:var(--stone)}
+ol.thread{list-style:none;margin:0;padding:0;position:relative}
+ol.thread::before{content:"";position:absolute;left:7px;top:10px;bottom:10px;border-left:2px dashed var(--clay);opacity:.55}
+ol.thread li{position:relative;padding:0 0 16px 34px}
+ol.thread li:last-child{padding-bottom:0}
+ol.thread li::before{content:"";position:absolute;left:0;top:6px;width:16px;height:16px;border-radius:50%;background:var(--ivory);box-shadow:inset 0 0 0 2px var(--clay)}
+ol.thread li.done::before{background:var(--clay)}
+ol.thread b{display:block;font-weight:500;font-size:.98rem}
+ol.thread small{display:block;color:var(--olive);font-size:.86rem;line-height:1.45}
+.ticket-note{margin-top:20px;font-size:.78rem;color:var(--stone)}
+@media (max-width:900px){.hero .wrap{grid-template-columns:1fr;gap:48px}.hero{padding-top:24px}}
+
+/* sections */
+section{padding:104px 0}
+.section-head{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:72px;margin-bottom:56px}
+.section-head h2{font-size:clamp(2rem,3.6vw,3.1rem);line-height:1.15;letter-spacing:-.01em}
+.section-head p{font-size:1.12rem;color:var(--charcoal);align-self:end}
+@media (max-width:900px){.section-head{grid-template-columns:1fr;gap:20px}section{padding:76px 0}}
+
+.rule{border:0;border-top:1px solid var(--border-warm);margin:0}
+
+/* workflow stages */
+.stages{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 72px}
+.stage{display:grid;grid-template-columns:3.2rem 1fr;gap:4px 18px;padding:26px 0;border-top:1px solid var(--border-warm)}
+.stage .n{font-family:var(--serif);font-size:1.6rem;color:var(--clay);line-height:1.1;grid-row:span 2}
+.stage h3{font-size:1.3rem;line-height:1.25}
+.stage p{color:var(--olive);font-size:.98rem}
+@media (max-width:820px){.stages{grid-template-columns:1fr}}
+
+/* inventory of features */
+.inventory{background:var(--ivory);border-top:1px solid var(--border);border-bottom:1px solid var(--border)}
+.cols{columns:3 260px;column-gap:56px}
+.cols div{break-inside:avoid;padding:0 0 26px}
+.cols h3{font-family:var(--sans);font-size:.75rem;letter-spacing:.12em;text-transform:uppercase;color:var(--clay);font-weight:500;margin-bottom:8px}
+.cols ul{list-style:none;margin:0;padding:0}
+.cols li{padding:5px 0;border-bottom:1px solid var(--border);font-size:.97rem;color:var(--charcoal)}
+.cols li:last-child{border-bottom:0}
+
+/* dark privacy */
+.dark{background:var(--ink);color:var(--ivory)}
+.dark .section-head p{color:var(--silver)}
+.promises{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 48px}
+.promise{border-top:1px solid var(--dark);padding-top:26px}
+.promise h3{font-size:1.45rem;line-height:1.25;margin-bottom:12px}
+.promise p{color:var(--silver);font-size:.98rem}
+.promise a{color:#e0a191}
+@media (max-width:860px){.promises{grid-template-columns:1fr;gap:34px}}
+
+/* ai */
+.ai-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:72px;align-items:start}
+.ai-grid ul{list-style:none;margin:0;padding:0}
+.ai-grid li{padding:18px 0;border-top:1px solid var(--border-warm)}
+.ai-grid li b{font-weight:500;display:block;margin-bottom:2px}
+.ai-grid li span{color:var(--olive);font-size:.98rem}
+.providers{font-size:.98rem;color:var(--charcoal);background:var(--ivory);border:1px solid var(--border);border-radius:16px;padding:28px 30px}
+.providers h3{font-size:1.3rem;margin-bottom:14px}
+.providers p+p{margin-top:12px}
+.providers .tags{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0 4px}
+.providers .tags span{font-size:.82rem;padding:4px 12px;border-radius:24px;background:var(--parchment);box-shadow:0 0 0 1px var(--border-warm)}
+@media (max-width:860px){.ai-grid{grid-template-columns:1fr;gap:40px}}
+
+/* download */
+.dl-table{width:100%;border-collapse:collapse;font-size:.98rem}
+.dl-table th{text-align:left;font-weight:500;font-family:var(--serif);font-size:1.25rem;padding:22px 24px 22px 0;vertical-align:top;width:22%}
+.dl-table td{padding:22px 0;border-top:1px solid var(--border-warm);vertical-align:top}
+.dl-table tr:first-child td,.dl-table tr:first-child th{border-top:0}
+.dl-table tr+tr th{border-top:1px solid var(--border-warm)}
+.files{display:flex;flex-wrap:wrap;gap:10px}
+.files a{font-size:.9rem;padding:8px 14px;border-radius:8px;background:var(--ivory);box-shadow:0 0 0 1px var(--ring);text-decoration:none;min-height:40px;display:inline-flex;align-items:center}
+.files a:hover{box-shadow:0 0 0 2px var(--clay)}
+.dl-note{margin-top:10px;color:var(--olive);font-size:.9rem}
+.callout{margin-top:40px;background:var(--ivory);border:1px solid var(--border);border-radius:16px;padding:26px 30px;font-size:.96rem;color:var(--charcoal)}
+.callout h3{font-size:1.2rem;margin-bottom:8px;color:var(--ink)}
+.callout p+p{margin-top:8px}
+@media (max-width:700px){.dl-table th{display:block;width:auto;padding-bottom:4px}.dl-table td{display:block;border-top:0;padding-top:4px}}
+
+/* footer */
+footer{background:var(--ink);color:var(--silver);padding:56px 0 64px;font-size:.9rem}
+footer .wrap{display:grid;grid-template-columns:auto 1fr;gap:28px 48px;align-items:start}
+footer img{width:56px;height:56px;border-radius:12px}
+footer nav{display:flex;flex-wrap:wrap;gap:22px;margin-bottom:14px}
+footer nav a{color:var(--ivory);text-decoration:none}
+footer nav a:hover{color:#e0a191}
+footer p+p{margin-top:8px}
+@media (max-width:600px){footer .wrap{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="top">
+  <div class="wrap">
+    <a class="wordmark" href="./">Aimbroidery</a>
+    <nav class="links" aria-label="Primary">
+      <a href="#workflow">Workflow</a>
+      <a href="#privacy">Your data</a>
+      <a href="#ai">AI assistant</a>
+      <a href="#download">Download</a>
+      <a class="gh" href="https://github.com/TheAmericanMaker/Aimbroidery">GitHub</a>
+    </nav>
+  </div>
+</header>
+
+<main id="main">
+<section class="hero" aria-labelledby="hero-title">
+  <div class="wrap">
+    <div>
+      <p class="eyebrow">For embroidery shops · Free and open source</p>
+      <h1 id="hero-title">Every order, from first quote to <em>final stitch</em>, in one place.</h1>
+      <p class="lede">Aimbroidery is a desktop app that keeps your customers, designs, stitch files, orders, production queue, thread stock and invoices together. It runs on your own computer and works without an internet connection.</p>
+      <div class="actions">
+        <a class="btn btn-primary" id="primary-dl" href="https://github.com/TheAmericanMaker/Aimbroidery/releases/latest">Download Aimbroidery</a>
+        <a class="btn btn-sand" href="#download">All platforms</a>
+      </div>
+      <p class="meta" id="release-meta">Windows, macOS and Linux · Apache-2.0 · No account needed</p>
+    </div>
+
+    <aside class="ticket" aria-label="How an order moves through Aimbroidery">
+      <div class="ticket-head"><span>One order's path</span><span>Tracked in the app</span></div>
+      <ol class="thread">
+        <li class="done"><b>Quote</b><small>Priced from your own templates: stitch count, hats, puff, names.</small></li>
+        <li class="done"><b>Proof approved</b><small>Send the proof by email and record what the customer says.</small></li>
+        <li class="done"><b>Sew-out passed</b><small>Log the test sample against the stitch file and thread colors.</small></li>
+        <li><b>In production</b><small>Drag it across the board; print a job sheet with a QR code.</small></li>
+        <li><b>Invoiced and paid</b><small>Line items come from the order; late fees and card fees are handled.</small></li>
+      </ol>
+      <p class="ticket-note">Stages shown are the app's real order lifecycle.</p>
+    </aside>
+  </div>
+</section>
+
+<hr class="rule">
+
+<section id="workflow" aria-labelledby="wf-title">
+  <div class="wrap">
+    <div class="section-head">
+      <h2 id="wf-title">Built around how a shop actually works.</h2>
+      <p>Most shop software is a generic order tracker with embroidery bolted on. Aimbroidery starts from the machine: stitch files, needle positions, thread brands and sew-outs are part of the record, not attachments.</p>
+    </div>
+    <div class="stages">
+      <div class="stage"><span class="n">01</span><h3>Customers and designs</h3><p>Keep contact details, notes and full order history. Designs keep their versions, stitch files and thread color profiles with needle assignments.</p></div>
+      <div class="stage"><span class="n">02</span><h3>Stitch files you can see</h3><p>DST, PES, JEF and EXP files render as previews showing the stitch paths and color changes, so you can find the right file without opening other software.</p></div>
+      <div class="stage"><span class="n">03</span><h3>Quotes that match your prices</h3><p>Set up pricing templates with stitch thresholds, hat and garment rates, applique rates and add-ons. The order form uses them as you go.</p></div>
+      <div class="stage"><span class="n">04</span><h3>Proofs and approvals</h3><p>Send proofs by email, record responses and revision requests, and see where every approval stands.</p></div>
+      <div class="stage"><span class="n">05</span><h3>A production board</h3><p>A drag-and-drop board with rush and overdue flags, machine assignments and printable job sheets. Repeat orders take one click.</p></div>
+      <div class="stage"><span class="n">06</span><h3>Thread stock that keeps up</h3><p>Track spools by brand and color code with Isacord, Madeira and Pantone lookups. Orders show whether you have the thread, and low stock is flagged.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="inventory" aria-labelledby="also-title">
+  <div class="wrap">
+    <div class="section-head">
+      <h2 id="also-title">Also included.</h2>
+      <p>No editions, no feature tiers, no seat limits. Everything below ships in the same free download.</p>
+    </div>
+    <div class="cols">
+      <div><h3>Money</h3><ul><li>Invoices built from orders</li><li>Print and PDF with your logo</li><li>Payment terms and late fees</li><li>Card processing fees</li><li>CSV and IIF export for QuickBooks Desktop</li></ul></div>
+      <div><h3>Running the shop</h3><ul><li>Purchase orders</li><li>Inventory history</li><li>Production calendar</li><li>Analytics: throughput, turnaround, on-time delivery</li><li>Automation rules, e.g. email the customer when an order is done</li></ul></div>
+      <div><h3>Communication</h3><ul><li>Full IMAP mailbox with attachments</li><li>SMTP sending and email templates</li><li>Customer portal on your shop network for order status, proofs and invoices</li></ul></div>
+      <div><h3>Your team</h3><ul><li>Owner, manager and operator roles</li><li>18 permissions</li><li>Audit trail on orders, invoices and designs</li><li>Shared data over your LAN with PostgreSQL</li></ul></div>
+      <div><h3>Safety nets</h3><ul><li>Scheduled local backups</li><li>Encrypted off-site backup to S3, Backblaze B2 or Wasabi</li><li>Trash with recovery</li><li>CSV import and export</li></ul></div>
+      <div><h3>Comfort</h3><ul><li>Light and dark themes</li><li>Keyboard shortcuts and <code>Ctrl+K</code> search</li><li>A built-in user guide</li><li>A first-run setup wizard</li></ul></div>
+    </div>
+  </div>
+</section>
+
+<section class="dark" id="privacy" aria-labelledby="priv-title">
+  <div class="wrap">
+    <div class="section-head">
+      <h2 id="priv-title">Your shop's data stays in your shop.</h2>
+      <p>Aimbroidery is not a web service. It is a program on your computer, and your records live in a database file you control.</p>
+    </div>
+    <div class="promises">
+      <div class="promise"><h3>No account, no license key</h3><p>Install it and start working. Nothing in the app needs an online account, and nothing is locked behind a paid tier.</p></div>
+      <div class="promise"><h3>No telemetry</h3><p>There is no tracking or analytics. The only connection it makes by default is a daily update check to GitHub, which you can turn off in Settings.</p></div>
+      <div class="promise"><h3>One machine or the whole shop</h3><p>Use a local database on one computer, or point several workstations at your own PostgreSQL server. The <a href="https://github.com/TheAmericanMaker/Aimbroidery/blob/main/docs/LAN-SETUP-GUIDE.md">LAN setup guide</a> walks through it.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="ai" aria-labelledby="ai-title">
+  <div class="wrap">
+    <div class="section-head">
+      <h2 id="ai-title">An assistant that knows your orders.</h2>
+      <p>The AI assistant works with your shop's records through specific tools. Ask about an order, a customer or your thread stock and it looks up the real data instead of guessing.</p>
+    </div>
+    <div class="ai-grid">
+      <ul>
+        <li><b>Looks things up</b><span>Customers, orders, designs, invoices and inventory, with chat opened from any order or design already in context.</span></li>
+        <li><b>Asks before changing anything</b><span>Creating an order or adjusting stock pauses for your approval, and it can only do what your user role allows.</span></li>
+        <li><b>Plans the day</b><span>A task planner with dependencies and recurrence; the assistant can suggest assignments and run tasks in the background.</span></li>
+        <li><b>Finds new customers</b><span>Customer Finder searches your area for leagues, schools, event companies and businesses, scores them, and drafts outreach emails.</span></li>
+      </ul>
+      <div class="providers">
+        <h3>Bring your own AI, or none at all</h3>
+        <p>The assistant is optional. To use it, run a free local model with Ollama, or paste an API key from an account you already have. Keys are encrypted on your machine.</p>
+        <div class="tags" aria-label="Supported providers"><span>Ollama (local)</span><span>Anthropic</span><span>OpenAI</span><span>Google</span><span>OpenRouter</span><span>Groq</span><span>xAI</span><span>Mistral</span><span>Any OpenAI-compatible endpoint</span></div>
+        <p>Usage is billed by your provider directly, or costs nothing if you run a model locally.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<hr class="rule">
+
+<section id="download" aria-labelledby="dl-title">
+  <div class="wrap">
+    <div class="section-head">
+      <h2 id="dl-title">Download.</h2>
+      <p id="dl-version">Installers for the latest release. Once installed, the app checks for updates and verifies each one's signature before installing it.</p>
+    </div>
+    <table class="dl-table">
+      <tr><th scope="row">Windows</th><td><div class="files" data-os="windows"><a href="https://github.com/TheAmericanMaker/Aimbroidery/releases/latest">Installer (.exe)</a><a href="https://github.com/TheAmericanMaker/Aimbroidery/releases/latest">MSI package</a></div><p class="dl-note">64-bit (x64).</p></td></tr>
+      <tr><th scope="row">macOS</th><td><div class="files" data-os="mac"><a href="https://github.com/TheAmericanMaker/Aimbroidery/releases/latest">Disk image (.dmg)</a></div><p class="dl-note">Universal build for Apple silicon and Intel Macs.</p></td></tr>
+      <tr><th scope="row">Linux</th><td><div class="files" data-os="linux"><a href="https://github.com/TheAmericanMaker/Aimbroidery/releases/latest">AppImage</a><a href="https://github.com/TheAmericanMaker/Aimbroidery/releases/latest">Debian / Ubuntu (.deb)</a><a href="https://github.com/TheAmericanMaker/Aimbroidery/releases/latest">Fedora / RHEL (.rpm)</a></div><p class="dl-note">x86_64.</p></td></tr>
+    </table>
+
+    <div class="callout">
+      <h3>Early access: expect a security prompt the first time</h3>
+      <p>The installers are not yet code-signed by Microsoft or Apple, so your computer will ask before opening them. On <b>Windows</b>, SmartScreen may say "Windows protected your PC": choose <b>More info</b>, then <b>Run anyway</b>. On <b>macOS</b>, right-click the app in Applications and choose <b>Open</b>, or use <b>System Settings → Privacy &amp; Security → Open Anyway</b>.</p>
+      <p>On first launch you create the owner account. Release notes are on the <a href="https://github.com/TheAmericanMaker/Aimbroidery/releases">releases page</a>.</p>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <img src="assets/icon-128.png" alt="Huginn Industries logo" width="56" height="56">
+    <div>
+      <nav aria-label="Footer">
+        <a href="https://github.com/TheAmericanMaker/Aimbroidery">Source code</a>
+        <a href="https://github.com/TheAmericanMaker/Aimbroidery/releases">Releases</a>
+        <a href="https://github.com/TheAmericanMaker/Aimbroidery/blob/main/CHANGELOG.md">Changelog</a>
+        <a href="https://github.com/TheAmericanMaker/Aimbroidery/issues">Report a bug</a>
+        <a href="https://github.com/TheAmericanMaker/Aimbroidery/security/policy">Report a security issue</a>
+        <a href="https://github.com/TheAmericanMaker/Aimbroidery/blob/main/CONTRIBUTING.md">Contribute</a>
+      </nav>
+      <p>Aimbroidery is free software under the Apache License 2.0, made by Huginn Industries.</p>
+      <p>"Aimbroidery" and "Huginn Industries" are trademarks of Huginn Industries. This site sets no cookies and loads nothing from third parties except, to fill in download links, the public GitHub releases API.</p>
+    </div>
+  </div>
+</footer>
+
+<script>
+(function () {
+  var REPO = "TheAmericanMaker/Aimbroidery";
+  var ua = navigator.userAgent;
+  var os = /Windows/i.test(ua) ? "windows" : /Mac OS X|Macintosh/i.test(ua) && !/iPhone|iPad/i.test(ua) ? "mac" : /Linux|X11/i.test(ua) && !/Android/i.test(ua) ? "linux" : null;
+  var labels = { windows: "Download for Windows", mac: "Download for macOS", linux: "Download for Linux" };
+  var primary = document.getElementById("primary-dl");
+  if (os) primary.textContent = labels[os];
+
+  var pick = {
+    windows: [["Installer (.exe)", /_x64-setup\.exe$/], ["MSI package", /_x64_en-US\.msi$/]],
+    mac: [["Disk image (.dmg)", /\.dmg$/]],
+    linux: [["AppImage", /\.AppImage$/], ["Debian / Ubuntu (.deb)", /\.deb$/], ["Fedora / RHEL (.rpm)", /\.rpm$/]]
+  };
+
+  fetch("https://api.github.com/repos/" + REPO + "/releases/latest", { headers: { Accept: "application/vnd.github+json" } })
+    .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+    .then(function (rel) {
+      var assets = rel.assets || [];
+      function find(re) { for (var i = 0; i < assets.length; i++) if (re.test(assets[i].name) && !/\.sig$/.test(assets[i].name)) return assets[i]; return null; }
+      function mb(a) { return Math.round(a.size / 1048576) + " MB"; }
+      Object.keys(pick).forEach(function (k) {
+        var box = document.querySelector('.files[data-os="' + k + '"]');
+        var links = box.querySelectorAll("a");
+        pick[k].forEach(function (p, i) {
+          var a = find(p[1]);
+          if (a && links[i]) { links[i].href = a.browser_download_url; links[i].textContent = p[0] + " · " + mb(a); }
+        });
+      });
+      if (os) { var main = find(pick[os][0][1]); if (main) primary.href = main.browser_download_url; }
+      var v = (rel.tag_name || "").replace(/^v/, "");
+      if (v) {
+        document.getElementById("release-meta").textContent = "Version " + v + " · Windows, macOS and Linux · Apache-2.0 · No account needed";
+        document.getElementById("dl-version").textContent = "Installers for version " + v + ". Once installed, the app checks for updates and verifies each one's signature before installing it.";
+      }
+    })
+    .catch(function () { /* links already point at the latest release page */ });
+})();
+</script>
+</body>
+</html>
