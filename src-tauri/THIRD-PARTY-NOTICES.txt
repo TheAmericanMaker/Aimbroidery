@@ -112,15 +112,15 @@ Source: https://github.com/clauderic/dnd-kit#readme
 Author: Claudéric Demers
 Source: https://github.com/clauderic/dnd-kit#readme
 
-@fontsource-variable/inter 5.2.8 — OFL-1.1
+@fontsource-variable/inter 5.3.1 — OFL-1.1
 Author: Google Inc.
 Source: https://fontsource.org/fonts/inter
 
-@fontsource-variable/lora 5.2.8 — OFL-1.1
+@fontsource-variable/lora 5.3.1 — OFL-1.1
 Author: Google Inc.
 Source: https://fontsource.org/fonts/lora
 
-@fontsource/jetbrains-mono 5.2.8 — OFL-1.1
+@fontsource/jetbrains-mono 5.3.1 — OFL-1.1
 Author: Google Inc.
 Source: https://fontsource.org/fonts/jetbrains-mono
 
@@ -141,7 +141,7 @@ License file: not shipped by package; SPDX metadata shown above
 Author: Mistral AI
 Source: https://github.com/mistralai/client-ts#readme
 
-@opentelemetry/api 1.9.1 — Apache-2.0
+@opentelemetry/api 1.10.0 — Apache-2.0
 Author: OpenTelemetry Authors
 Source: https://github.com/open-telemetry/opentelemetry-js/tree/main/api
 
@@ -185,11 +185,11 @@ Source: https://github.com/dcodeIO/protobuf.js#readme
 Author: Daniel Wirtz
 Source: https://github.com/protobufjs/protobuf.js#readme
 
-@reduxjs/toolkit 2.11.2 — MIT
+@reduxjs/toolkit 2.16.0 — MIT
 Author: Mark Erikson
 Source: https://redux-toolkit.js.org
 
-@sinclair/typebox 0.34.49 — MIT
+@sinclair/typebox 0.34.52 — MIT
 Author: sinclairzx81
 Source: https://github.com/sinclairzx81/sinclair-typebox#readme
 
@@ -225,26 +225,26 @@ Source: https://standardschema.dev
 Author: Fabian Hiller
 Source: https://github.com/standard-schema/standard-schema#readme
 
-@tauri-apps/api 2.11.1 — Apache-2.0 OR MIT
+@tauri-apps/api 2.13.0 — Apache-2.0 OR MIT
 Source: https://github.com/tauri-apps/tauri#readme
 License file: not shipped by package; SPDX metadata shown above
 
-@tauri-apps/plugin-dialog 2.7.3 — MIT OR Apache-2.0
+@tauri-apps/plugin-dialog 2.9.0 — MIT OR Apache-2.0
 Source: https://github.com/tauri-apps/plugins-workspace#readme
 
-@tauri-apps/plugin-fs 2.5.2 — MIT OR Apache-2.0
+@tauri-apps/plugin-fs 2.8.0 — MIT OR Apache-2.0
 Source: https://github.com/tauri-apps/plugins-workspace#readme
 
-@tauri-apps/plugin-opener 2.5.5 — MIT OR Apache-2.0
+@tauri-apps/plugin-opener 2.7.3 — MIT OR Apache-2.0
 Source: https://github.com/tauri-apps/plugins-workspace#readme
 
-@tauri-apps/plugin-process 2.3.1 — MIT OR Apache-2.0
+@tauri-apps/plugin-process 2.4.0 — MIT OR Apache-2.0
 Source: https://github.com/tauri-apps/plugins-workspace#readme
 
-@tauri-apps/plugin-sql 2.4.1 — MIT OR Apache-2.0
+@tauri-apps/plugin-sql 2.7.0 — MIT OR Apache-2.0
 Source: https://github.com/tauri-apps/plugins-workspace#readme
 
-@tauri-apps/plugin-updater 2.12.0 — MIT OR Apache-2.0
+@tauri-apps/plugin-updater 2.14.1 — MIT OR Apache-2.0
 Source: https://github.com/tauri-apps/plugins-workspace#readme
 
 @tootallnate/quickjs-emscripten 0.23.0 — MIT
@@ -268,7 +268,7 @@ Source: https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/d3-
 @types/d3-scale 4.0.9 — MIT
 Source: https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/d3-scale
 
-@types/d3-shape 3.1.8 — MIT
+@types/d3-shape 3.2.0 — MIT
 Source: https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/d3-shape
 
 @types/d3-time 3.0.4 — MIT
@@ -285,9 +285,6 @@ Source: https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/pak
 
 @types/raf 3.4.3 — MIT
 Source: https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/raf
-
-@types/react 19.2.14 — MIT
-Source: https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/react
 
 @types/retry 0.12.0 — MIT
 Source: https://github.com/DefinitelyTyped/DefinitelyTyped#readme
@@ -356,10 +353,6 @@ cliui 6.0.0 — ISC
 Author: Ben Coe
 Source: https://github.com/yargs/cliui#readme
 
-clsx 2.1.1 — MIT
-Author: Luke Edwards
-Source: https://github.com/lukeed/clsx#readme
-
 color-convert 2.0.1 — MIT
 Author: Heather Arthur
 Source: https://github.com/Qix-/color-convert#readme
@@ -380,51 +373,47 @@ css-line-break 2.1.0 — MIT
 Author: Niklas von Hertzen
 Source: https://github.com/niklasvh/css-line-break#readme
 
-csstype 3.2.3 — MIT
-Author: Fredrik Nicol
-Source: https://github.com/frenic/csstype#readme
-
-d3-array 3.2.4 — ISC
+d3-array 3.2.5 — ISC
 Author: Mike Bostock
 Source: https://d3js.org/d3-array/
 
-d3-color 3.1.0 — ISC
+d3-color 3.1.1 — ISC
 Author: Mike Bostock
 Source: https://d3js.org/d3-color/
 
-d3-ease 3.0.1 — BSD-3-Clause
+d3-ease 3.0.2 — BSD-3-Clause
 Author: Mike Bostock
 Source: https://d3js.org/d3-ease/
 
-d3-format 3.1.2 — ISC
+d3-format 3.1.3 — ISC
 Author: Mike Bostock
 Source: https://d3js.org/d3-format/
 
-d3-interpolate 3.0.1 — ISC
+d3-interpolate 3.0.2 — ISC
 Author: Mike Bostock
 Source: https://d3js.org/d3-interpolate/
 
-d3-path 3.1.0 — ISC
+d3-path 3.1.1 — ISC
 Author: Mike Bostock
 Source: https://d3js.org/d3-path/
 
-d3-scale 4.0.2 — ISC
+d3-scale 4.0.3 — ISC
 Author: Mike Bostock
 Source: https://d3js.org/d3-scale/
 
-d3-shape 3.2.0 — ISC
+d3-shape 3.2.1 — ISC
 Author: Mike Bostock
 Source: https://d3js.org/d3-shape/
 
-d3-time 3.1.0 — ISC
+d3-time 3.1.1 — ISC
 Author: Mike Bostock
 Source: https://d3js.org/d3-time/
 
-d3-time-format 4.1.0 — ISC
+d3-time-format 4.1.1 — ISC
 Author: Mike Bostock
 Source: https://d3js.org/d3-time-format/
 
-d3-timer 3.0.1 — ISC
+d3-timer 3.0.2 — ISC
 Author: Mike Bostock
 Source: https://d3js.org/d3-timer/
 
@@ -465,7 +454,7 @@ Author: Mathias Bynens
 Source: https://mths.be/emoji-regex
 License file: not shipped by package; SPDX metadata shown above
 
-es-toolkit 1.45.1 — MIT
+es-toolkit 1.53.2 — MIT
 Source: https://es-toolkit.dev
 
 escodegen 2.1.0 — BSD-2-Clause
@@ -545,7 +534,7 @@ https-proxy-agent 7.0.6 — MIT
 Author: Nathan Rajlich
 Source: https://github.com/TooTallNate/proxy-agents#readme
 
-immer 10.2.0, 11.1.4 — MIT
+immer 11.2.14 — MIT
 Author: Michel Weststrate
 Source: https://github.com/immerjs/immer#readme
 
@@ -576,7 +565,7 @@ Source: https://github.com/ThomasAribart/json-schema-to-ts#readme
 jspdf 4.2.1 — MIT
 Source: https://github.com/parallax/jsPDF
 
-jspdf-autotable 5.0.7 — MIT
+jspdf-autotable 5.0.9 — MIT
 Author: Simon Bengtsson
 Source: https://simonbengtsson.github.io/jsPDF-AutoTable
 
@@ -685,16 +674,16 @@ raf 3.4.1 — MIT
 Author: Chris Dickinson
 Source: https://github.com/chrisdickinson/raf#readme
 
-react 19.2.5 — MIT
+react 19.3.1 — MIT
 Source: https://react.dev/
 
-react-dom 19.2.5 — MIT
+react-dom 19.3.1 — MIT
 Source: https://react.dev/
 
 react-is 19.2.4 — MIT
 Source: https://react.dev/
 
-react-redux 9.2.0 — MIT
+react-redux 9.3.1 — MIT
 Author: Dan Abramov
 Source: https://github.com/reduxjs/react-redux
 
@@ -706,7 +695,7 @@ react-router-dom 7.18.7 — MIT
 Author: Remix Software
 Source: https://github.com/remix-run/react-router#readme
 
-recharts 3.8.1 — MIT
+recharts 3.11.3 — MIT
 Author: recharts group
 Source: https://github.com/recharts/recharts
 
@@ -729,7 +718,7 @@ require-main-filename 2.0.0 — ISC
 Author: Ben Coe
 Source: https://github.com/yargs/require-main-filename#readme
 
-reselect 5.1.1 — MIT
+reselect 5.2.0 — MIT
 Source: https://github.com/reduxjs/reselect#readme
 
 retry 0.13.1 — MIT
@@ -744,7 +733,7 @@ safe-buffer 5.2.1 — MIT
 Author: Feross Aboukhadijeh
 Source: https://github.com/feross/safe-buffer
 
-scheduler 0.27.0 — MIT
+scheduler 0.28.0 — MIT
 Source: https://react.dev/
 
 set-blocking 2.0.0 — ISC
@@ -814,17 +803,16 @@ Source: https://undici.nodejs.org
 undici-types 7.19.2 — MIT
 Source: https://undici.nodejs.org
 
-use-sync-external-store 1.6.0 — MIT
-Source: https://github.com/facebook/react#readme
+use-sync-external-store 1.7.0 — MIT
+Source: https://github.com/react/react#readme
 
 utrie 1.0.2 — MIT
 Author: Niklas von Hertzen
 Source: https://github.com/niklasvh/utrie
 
-victory-vendor 37.3.6 — MIT AND ISC
+victory-vendor 38.1.1 — MIT AND ISC AND BSD-3-Clause
 Author: Formidable
 Source: https://commerce.nearform.com/open-source/victory
-License file: not shipped by package; SPDX metadata shown above
 
 web-streams-polyfill 3.3.3 — MIT
 Author: Mattias Buelens
@@ -865,7 +853,7 @@ zod-to-json-schema 3.25.2 — ISC
 Author: Stefan Terdell
 Source: https://github.com/StefanTerdell/zod-to-json-schema#readme
 
-zustand 5.0.12 — MIT
+zustand 5.1.0 — MIT
 Author: Paul Henschel
 Source: https://github.com/pmndrs/zustand
 
@@ -1933,7 +1921,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ------------------------------------------------------------------------------
-Applies to: @fontsource-variable/inter 5.2.8
+Applies to: @fontsource-variable/inter 5.3.1
 ------------------------------------------------------------------------------
 Copyright 2016 The Inter Project Authors (https://github.com/rsms/inter) Inter-Italic[opsz,wght].ttf: Copyright 2016 The Inter Project Authors (https://github.com/rsms/inter)
 
@@ -2030,7 +2018,7 @@ FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
 OTHER DEALINGS IN THE FONT SOFTWARE.
 
 ------------------------------------------------------------------------------
-Applies to: @fontsource-variable/lora 5.2.8
+Applies to: @fontsource-variable/lora 5.3.1
 ------------------------------------------------------------------------------
 Copyright 2011 The Lora Project Authors (https://github.com/cyrealtype/Lora-Cyrillic), with Reserved Font Name "Lora". Lora-Italic[wght].ttf: Copyright 2011 The Lora Project Authors (https://github.com/cyrealtype/Lora-Cyrillic), with Reserved Font Name "Lora".
 
@@ -2127,7 +2115,7 @@ FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
 OTHER DEALINGS IN THE FONT SOFTWARE.
 
 ------------------------------------------------------------------------------
-Applies to: @fontsource/jetbrains-mono 5.2.8
+Applies to: @fontsource/jetbrains-mono 5.3.1
 ------------------------------------------------------------------------------
 Copyright 2020 The JetBrains Mono Project Authors (https://github.com/JetBrains/JetBrainsMono) JetBrainsMono-Italic[wght].ttf: Copyright 2020 The JetBrains Mono Project Authors (https://github.com/JetBrains/JetBrainsMono)
 
@@ -2224,7 +2212,7 @@ FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
 OTHER DEALINGS IN THE FONT SOFTWARE.
 
 ------------------------------------------------------------------------------
-Applies to: @google/genai 1.49.0, @opentelemetry/api 1.9.1, @opentelemetry/semantic-conventions 1.43.0, dompurify 3.5.0, gaxios 7.1.4, gcp-metadata 8.1.2, google-auth-library 10.6.2, google-logging-utils 1.1.3, long 5.3.2
+Applies to: @google/genai 1.49.0, @opentelemetry/api 1.10.0, @opentelemetry/semantic-conventions 1.43.0, dompurify 3.5.0, gaxios 7.1.4, gcp-metadata 8.1.2, google-auth-library 10.6.2, google-logging-utils 1.1.3, long 5.3.2
 ------------------------------------------------------------------------------
 Apache License
                            Version 2.0, January 2004
@@ -2664,7 +2652,7 @@ THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 ------------------------------------------------------------------------------
-Applies to: @reduxjs/toolkit 2.11.2
+Applies to: @reduxjs/toolkit 2.16.0
 ------------------------------------------------------------------------------
 MIT License
 
@@ -2689,7 +2677,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ------------------------------------------------------------------------------
-Applies to: @sinclair/typebox 0.34.49
+Applies to: @sinclair/typebox 0.34.52
 ------------------------------------------------------------------------------
 TypeBox
 
@@ -2768,7 +2756,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ------------------------------------------------------------------------------
-Applies to: @tauri-apps/plugin-dialog 2.7.3, @tauri-apps/plugin-fs 2.5.2, @tauri-apps/plugin-opener 2.5.5, @tauri-apps/plugin-process 2.3.1, @tauri-apps/plugin-sql 2.4.1, @tauri-apps/plugin-updater 2.12.0
+Applies to: @tauri-apps/plugin-dialog 2.9.0, @tauri-apps/plugin-fs 2.8.0, @tauri-apps/plugin-opener 2.7.3, @tauri-apps/plugin-process 2.4.0, @tauri-apps/plugin-sql 2.7.0, @tauri-apps/plugin-updater 2.14.1
 ------------------------------------------------------------------------------
 SPDXVersion: SPDX-2.1
 DataLicense: CC0-1.0
@@ -2817,7 +2805,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ------------------------------------------------------------------------------
-Applies to: @types/d3-array 3.2.2, @types/d3-color 3.1.3, @types/d3-ease 3.0.2, @types/d3-interpolate 3.0.4, @types/d3-path 3.1.1, @types/d3-scale 4.0.9, @types/d3-shape 3.1.8, @types/d3-time 3.0.4, @types/d3-timer 3.0.2, @types/node 25.6.0, @types/pako 2.0.4, @types/raf 3.4.3, @types/react 19.2.14, @types/trusted-types 2.0.7, @types/use-sync-external-store 0.0.6
+Applies to: @types/d3-array 3.2.2, @types/d3-color 3.1.3, @types/d3-ease 3.0.2, @types/d3-interpolate 3.0.4, @types/d3-path 3.1.1, @types/d3-scale 4.0.9, @types/d3-shape 3.2.0, @types/d3-time 3.0.4, @types/d3-timer 3.0.2, @types/node 25.6.0, @types/pako 2.0.4, @types/raf 3.4.3, @types/trusted-types 2.0.7, @types/use-sync-external-store 0.0.6
 ------------------------------------------------------------------------------
 MIT License
 
@@ -3179,19 +3167,6 @@ WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION,
 ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 
 ------------------------------------------------------------------------------
-Applies to: clsx 2.1.1
-------------------------------------------------------------------------------
-MIT License
-
-Copyright (c) Luke Edwards <luke.edwards05@gmail.com> (lukeed.com)
-
-Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
-
-------------------------------------------------------------------------------
 Applies to: color-convert 2.0.1
 ------------------------------------------------------------------------------
 Copyright (c) 2011-2016 Heather Arthur <fayearthur@gmail.com>
@@ -3305,32 +3280,9 @@ FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR
 OTHER DEALINGS IN THE SOFTWARE.
 
 ------------------------------------------------------------------------------
-Applies to: csstype 3.2.3
+Applies to: d3-array 3.2.5, d3-color 3.1.1, d3-format 3.1.3, d3-interpolate 3.0.2, d3-scale 4.0.3, d3-shape 3.2.1, d3-time 3.1.1, d3-time-format 4.1.1, d3-timer 3.0.2
 ------------------------------------------------------------------------------
-Copyright (c) 2017-2018 Fredrik Nicol
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
-
-------------------------------------------------------------------------------
-Applies to: d3-array 3.2.4
-------------------------------------------------------------------------------
-Copyright 2010-2023 Mike Bostock
+Copyright 2010-2026 Mike Bostock
 
 Permission to use, copy, modify, and/or distribute this software for any purpose
 with or without fee is hereby granted, provided that the above copyright notice
@@ -3345,26 +3297,9 @@ TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF
 THIS SOFTWARE.
 
 ------------------------------------------------------------------------------
-Applies to: d3-color 3.1.0, d3-shape 3.2.0, d3-time 3.1.0
+Applies to: d3-ease 3.0.2
 ------------------------------------------------------------------------------
-Copyright 2010-2022 Mike Bostock
-
-Permission to use, copy, modify, and/or distribute this software for any purpose
-with or without fee is hereby granted, provided that the above copyright notice
-and this permission notice appear in all copies.
-
-THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES WITH
-REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF MERCHANTABILITY AND
-FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR ANY SPECIAL, DIRECT,
-INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES WHATSOEVER RESULTING FROM LOSS
-OF USE, DATA OR PROFITS, WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE OR OTHER
-TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF
-THIS SOFTWARE.
-
-------------------------------------------------------------------------------
-Applies to: d3-ease 3.0.1
-------------------------------------------------------------------------------
-Copyright 2010-2021 Mike Bostock
+Copyright 2010-2026 Mike Bostock
 Copyright 2001 Robert Penner
 All rights reserved.
 
@@ -3394,43 +3329,9 @@ ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 ------------------------------------------------------------------------------
-Applies to: d3-format 3.1.2
+Applies to: d3-path 3.1.1
 ------------------------------------------------------------------------------
-Copyright 2010-2026 Mike Bostock
-
-Permission to use, copy, modify, and/or distribute this software for any purpose
-with or without fee is hereby granted, provided that the above copyright notice
-and this permission notice appear in all copies.
-
-THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES WITH
-REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF MERCHANTABILITY AND
-FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR ANY SPECIAL, DIRECT,
-INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES WHATSOEVER RESULTING FROM LOSS
-OF USE, DATA OR PROFITS, WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE OR OTHER
-TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF
-THIS SOFTWARE.
-
-------------------------------------------------------------------------------
-Applies to: d3-interpolate 3.0.1, d3-scale 4.0.2, d3-time-format 4.1.0, d3-timer 3.0.1
-------------------------------------------------------------------------------
-Copyright 2010-2021 Mike Bostock
-
-Permission to use, copy, modify, and/or distribute this software for any purpose
-with or without fee is hereby granted, provided that the above copyright notice
-and this permission notice appear in all copies.
-
-THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES WITH
-REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF MERCHANTABILITY AND
-FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR ANY SPECIAL, DIRECT,
-INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES WHATSOEVER RESULTING FROM LOSS
-OF USE, DATA OR PROFITS, WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE OR OTHER
-TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF
-THIS SOFTWARE.
-
-------------------------------------------------------------------------------
-Applies to: d3-path 3.1.0
-------------------------------------------------------------------------------
-Copyright 2015-2022 Mike Bostock
+Copyright 2015-2026 Mike Bostock
 
 Permission to use, copy, modify, and/or distribute this software for any purpose
 with or without fee is hereby granted, provided that the above copyright notice
@@ -3773,15 +3674,11 @@ Apache License
    limitations under the License.
 
 ------------------------------------------------------------------------------
-Applies to: es-toolkit 1.45.1
+Applies to: es-toolkit 1.53.2
 ------------------------------------------------------------------------------
 MIT License
 
-Copyright (c) 2024 Viva Republica, Inc
-
-Copyright OpenJS Foundation and other contributors
-
-Parts of the test suite and compatibility layer in `es-toolkit/compat` are derived from Lodash (https://github.com/lodash/lodash) by the OpenJS Foundation (https://openjsf.org/) and Underscore.js by Jeremy Ashkenas, DocumentCloud and Investigative Reporters & Editors (http://underscorejs.org/)
+Copyright (c) 2024 Viva Republica, Inc.
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -4036,7 +3933,7 @@ Permission to use, copy, modify, and/or distribute this software for any purpose
 THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 
 ------------------------------------------------------------------------------
-Applies to: immer 10.2.0, 11.1.4
+Applies to: immer 11.2.14
 ------------------------------------------------------------------------------
 MIT License
 
@@ -4201,7 +4098,7 @@ OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
 WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 ------------------------------------------------------------------------------
-Applies to: jspdf-autotable 5.0.7
+Applies to: jspdf-autotable 5.0.9
 ------------------------------------------------------------------------------
 The MIT License (MIT)
 
@@ -4791,7 +4688,7 @@ The above copyright notice and this permission notice shall be included in all c
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 ------------------------------------------------------------------------------
-Applies to: react 19.2.5, react-dom 19.2.5, react-is 19.2.4, scheduler 0.27.0, use-sync-external-store 1.6.0
+Applies to: react 19.3.1, react-dom 19.3.1, react-is 19.2.4, scheduler 0.28.0, use-sync-external-store 1.7.0
 ------------------------------------------------------------------------------
 MIT License
 
@@ -4816,7 +4713,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ------------------------------------------------------------------------------
-Applies to: react-redux 9.2.0, redux 5.0.1, redux-thunk 3.1.0
+Applies to: react-redux 9.3.1, redux 5.0.1, redux-thunk 3.1.0
 ------------------------------------------------------------------------------
 The MIT License (MIT)
 
@@ -4868,7 +4765,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ------------------------------------------------------------------------------
-Applies to: recharts 3.8.1
+Applies to: recharts 3.11.3
 ------------------------------------------------------------------------------
 The MIT License (MIT)
 
@@ -4962,7 +4859,7 @@ WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION,
 ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 
 ------------------------------------------------------------------------------
-Applies to: reselect 5.1.1
+Applies to: reselect 5.2.0
 ------------------------------------------------------------------------------
 The MIT License (MIT)
 
@@ -5312,6 +5209,160 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+------------------------------------------------------------------------------
+Applies to: victory-vendor 38.1.1
+------------------------------------------------------------------------------
+The MIT License (MIT)
+
+Copyright (c) 2015-2026 Nearform.
+
+Copyright (c) 2016-2020 Alexey Svetliakov <https://github.com/asvetliakov>,
+snerks <https://github.com/snerks>, Krzysztof Cebula <https://github.com
+Havret>, Vitaliy Polyanskiy <https://github.com/alreadyExisted>, James Lismore
+<https://github.com/jlismore>, Stack Builders <https://github.com
+stackbuilders>, Esteban Ibarra <https://github.com/ibarrae>, Dominic Lee
+<https://github.com/dominictwlee>, Dave Vedder <https://github.com
+veddermatic>, Alec Flett <https://github.com/alecf> and potentially other
+DefinitelyTyped contributors.
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+================================================================================
+Third-party software
+================================================================================
+
+`victory-vendor` bundles transpiled copies of the following libraries in
+`lib-vendor/` (used by the CommonJS build). Their licenses are reproduced
+below. The original license file for each library is also available at
+`lib-vendor/<library>/LICENSE`.
+
+--------------------------------------------------------------------------------
+d3-array (ISC), d3-color (ISC), d3-format (ISC), d3-interpolate (ISC),
+d3-path (ISC), d3-scale (ISC), d3-shape (ISC), d3-time (ISC),
+d3-time-format (ISC), d3-timer (ISC), internmap (ISC)
+--------------------------------------------------------------------------------
+
+Copyright 2010-2022 Mike Bostock
+Copyright 2010-2021 Mike Bostock
+Copyright 2015-2021 Mike Bostock
+Copyright 2021 Mike Bostock
+
+Permission to use, copy, modify, and/or distribute this software for any purpose
+with or without fee is hereby granted, provided that the above copyright notice
+and this permission notice appear in all copies.
+
+THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES WITH
+REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF MERCHANTABILITY AND
+FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR ANY SPECIAL, DIRECT,
+INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES WHATSOEVER RESULTING FROM LOSS
+OF USE, DATA OR PROFITS, WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE OR OTHER
+TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF
+THIS SOFTWARE.
+
+--------------------------------------------------------------------------------
+d3-ease (BSD-3-Clause)
+--------------------------------------------------------------------------------
+
+Copyright 2010-2021 Mike Bostock
+Copyright 2001 Robert Penner
+All rights reserved.
+
+Redistribution and use in source and binary forms, with or without modification,
+are permitted provided that the following conditions are met:
+
+* Redistributions of source code must retain the above copyright notice, this
+  list of conditions and the following disclaimer.
+
+* Redistributions in binary form must reproduce the above copyright notice,
+  this list of conditions and the following disclaimer in the documentation
+  and/or other materials provided with the distribution.
+
+* Neither the name of the author nor the names of contributors may be used to
+  endorse or promote products derived from this software without specific prior
+  written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND
+ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
+WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT OWNER OR CONTRIBUTORS BE LIABLE FOR
+ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES
+(INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES;
+LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON
+ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
+SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+--------------------------------------------------------------------------------
+d3-voronoi (BSD-3-Clause)
+--------------------------------------------------------------------------------
+
+Copyright 2010-2016 Mike Bostock
+All rights reserved.
+
+Redistribution and use in source and binary forms, with or without modification,
+are permitted provided that the following conditions are met:
+
+* Redistributions of source code must retain the above copyright notice, this
+  list of conditions and the following disclaimer.
+
+* Redistributions in binary form must reproduce the above copyright notice,
+  this list of conditions and the following disclaimer in the documentation
+  and/or other materials provided with the distribution.
+
+* Neither the name of the author nor the names of contributors may be used to
+  endorse or promote products derived from this software without specific prior
+  written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND
+ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
+WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT OWNER OR CONTRIBUTORS BE LIABLE FOR
+ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES
+(INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES;
+LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON
+ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
+SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+Copyright (C) 2010-2013 Raymond Hill
+https://github.com/gorhill/Javascript-Voronoi
+
+Licensed under The MIT License
+http://en.wikipedia.org/wiki/MIT_License
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of
+this software and associated documentation files (the "Software"), to deal in
+the Software without restriction, including without limitation the rights to
+use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of
+the Software, and to permit persons to whom the Software is furnished to do so,
+subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS
+FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR
+COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER
+IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
+CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 ------------------------------------------------------------------------------
 Applies to: web-streams-polyfill 3.3.3
@@ -5672,7 +5723,7 @@ ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF
 OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 
 ------------------------------------------------------------------------------
-Applies to: zustand 5.0.12
+Applies to: zustand 5.1.0
 ------------------------------------------------------------------------------
 MIT License
 
@@ -5713,9 +5764,9 @@ ahash 0.8.12 — MIT OR Apache-2.0
 Source: https://github.com/tkaitchuck/ahash
 aho-corasick 1.1.5 — Unlicense OR MIT
 Source: https://github.com/BurntSushi/aho-corasick
-alloc-no-stdlib 2.0.4 — BSD-3-Clause
+alloc-no-stdlib 3.0.0 — BSD-3-Clause
 Source: https://github.com/dropbox/rust-alloc-no-stdlib
-alloc-stdlib 0.2.4 — BSD-3-Clause
+alloc-stdlib 0.3.0 — BSD-3-Clause
 Source: https://github.com/dropbox/rust-alloc-no-stdlib
 allocator-api2 0.2.21 — MIT OR Apache-2.0
 Source: https://github.com/zakarumych/allocator-api2
@@ -5751,9 +5802,9 @@ async-task 4.7.1 — Apache-2.0 OR MIT
 Source: https://github.com/smol-rs/async-task
 async-trait 0.1.92 — MIT OR Apache-2.0
 Source: https://github.com/dtolnay/async-trait
-atk 0.18.2 — MIT
+atk 0.19.0 — MIT
 Source: https://github.com/gtk-rs/gtk3-rs
-atk-sys 0.18.2 — MIT
+atk-sys 0.19.0 — MIT
 Source: https://github.com/gtk-rs/gtk3-rs
 atoi 2.0.0 — MIT
 Source: https://github.com/pacman82/atoi-rs
@@ -5761,52 +5812,52 @@ atomic-waker 1.1.2 — Apache-2.0 OR MIT
 Source: https://github.com/smol-rs/atomic-waker
 autocfg 1.5.1 — Apache-2.0 OR MIT
 Source: https://github.com/cuviper/autocfg
-aws-credential-types 1.3.0 — Apache-2.0
+aws-credential-types 1.3.2 — Apache-2.0
 Source: https://github.com/smithy-lang/smithy-rs
 aws-lc-rs 1.18.1 — ISC AND (Apache-2.0 OR ISC)
 Source: https://github.com/aws/aws-lc-rs
 aws-lc-sys 0.45.0 — ISC AND (Apache-2.0 OR ISC) AND Apache-2.0 AND MIT AND BSD-3-Clause AND (Apache-2.0 OR ISC OR MIT) AND (Apache-2.0 OR ISC OR MIT-0)
 Source: https://github.com/aws/aws-lc-rs
-aws-runtime 1.9.4 — Apache-2.0
+aws-runtime 1.11.0 — Apache-2.0
 Source: https://github.com/smithy-lang/smithy-rs
-aws-sdk-s3 1.148.0 — Apache-2.0
+aws-sdk-s3 1.163.0 — Apache-2.0
 Source: https://github.com/awslabs/aws-sdk-rust
-aws-sigv4 1.5.3 — Apache-2.0
+aws-sigv4 1.7.0 — Apache-2.0
 Source: https://github.com/smithy-lang/smithy-rs
-aws-smithy-async 1.3.0 — Apache-2.0
+aws-smithy-async 1.3.1 — Apache-2.0
 Source: https://github.com/smithy-lang/smithy-rs
-aws-smithy-checksums 0.65.0 — Apache-2.0
+aws-smithy-checksums 0.65.2 — Apache-2.0
 Source: https://github.com/smithy-lang/smithy-rs
-aws-smithy-eventstream 0.61.4 — Apache-2.0
+aws-smithy-eventstream 0.61.6 — Apache-2.0
 Source: https://github.com/smithy-lang/smithy-rs
-aws-smithy-http 0.64.0 — Apache-2.0
+aws-smithy-http 0.64.3 — Apache-2.0
 Source: https://github.com/smithy-lang/smithy-rs
-aws-smithy-http-client 1.4.2 — Apache-2.0
+aws-smithy-http-client 1.6.0 — Apache-2.0
 Source: https://github.com/smithy-lang/smithy-rs
-aws-smithy-json 0.63.1 — Apache-2.0
+aws-smithy-json 0.65.2 — Apache-2.0
 Source: https://github.com/smithy-lang/smithy-rs
-aws-smithy-observability 0.3.0 — Apache-2.0
+aws-smithy-observability 0.3.1 — Apache-2.0
 Source: https://github.com/awslabs/smithy-rs
-aws-smithy-runtime 1.14.2 — Apache-2.0
+aws-smithy-runtime 1.17.0 — Apache-2.0
 Source: https://github.com/smithy-lang/smithy-rs
-aws-smithy-runtime-api 1.16.2 — Apache-2.0
+aws-smithy-runtime-api 1.22.3 — Apache-2.0
 Source: https://github.com/smithy-lang/smithy-rs
-aws-smithy-runtime-api-macros 1.1.0 — Apache-2.0
+aws-smithy-runtime-api-macros 1.2.0 — Apache-2.0
 Source: https://github.com/smithy-lang/smithy-rs
-aws-smithy-schema 0.2.1 — Apache-2.0
+aws-smithy-schema 1.3.1 — Apache-2.0
 Source: https://github.com/smithy-lang/smithy-rs
-aws-smithy-types 1.6.4 — Apache-2.0
+aws-smithy-types 1.10.0 — Apache-2.0
 Source: https://github.com/smithy-lang/smithy-rs
-aws-smithy-xml 0.62.1 — Apache-2.0
+aws-smithy-xml 0.64.2 — Apache-2.0
 Source: https://github.com/smithy-lang/smithy-rs
-aws-types 1.6.0 — Apache-2.0
+aws-types 1.8.0 — Apache-2.0
 Source: https://github.com/smithy-lang/smithy-rs
 axum 0.8.9 — MIT
 Source: https://github.com/tokio-rs/axum
 axum-core 0.5.6 — MIT
 Source: https://github.com/tokio-rs/axum
-base16ct 0.2.0 — Apache-2.0 OR MIT
-Source: https://github.com/RustCrypto/formats/tree/master/base16ct
+base16ct 1.0.0 — Apache-2.0 OR MIT
+Source: https://github.com/RustCrypto/formats
 base64 0.21.7 — MIT OR Apache-2.0
 Source: https://github.com/marshallpierce/rust-base64
 base64 0.22.1 — MIT OR Apache-2.0
@@ -5817,12 +5868,10 @@ base64-simd 0.8.0 — MIT
 Source: https://github.com/Nugine/simd
 base64ct 1.8.3 — Apache-2.0 OR MIT
 Source: https://github.com/RustCrypto/formats
-bit-set 0.8.0 — Apache-2.0 OR MIT
-Source: https://github.com/contain-rs/bit-set
-bit-vec 0.8.0 — Apache-2.0 OR MIT
+bit-set 0.11.1 — Apache-2.0 OR MIT
 Source: https://github.com/contain-rs/bit-vec
-bitflags 1.3.2 — MIT OR Apache-2.0
-Source: https://github.com/bitflags/bitflags
+bit-vec 0.10.2 — Apache-2.0 OR MIT
+Source: https://github.com/contain-rs/bit-vec
 bitflags 2.13.2 — MIT OR Apache-2.0
 Source: https://github.com/bitflags/bitflags
 block-buffer 0.10.4 — MIT OR Apache-2.0
@@ -5833,9 +5882,9 @@ block2 0.6.2 — MIT
 Source: https://github.com/madsmtm/objc2
 blocking 1.7.0 — Apache-2.0 OR MIT
 Source: https://github.com/smol-rs/blocking
-brotli 8.0.4 — BSD-3-Clause AND MIT
+brotli 9.1.5 — BSD-3-Clause AND MIT
 Source: https://github.com/dropbox/rust-brotli
-brotli-decompressor 5.0.3 — BSD-3-Clause OR MIT
+brotli-decompressor 6.4.2 — BSD-3-Clause OR MIT
 Source: https://github.com/dropbox/rust-brotli-decompressor
 bumpalo 3.20.3 — MIT OR Apache-2.0
 Source: https://github.com/fitzgen/bumpalo
@@ -5845,28 +5894,30 @@ bytes 1.12.1 — MIT
 Source: https://github.com/tokio-rs/bytes
 bytes-utils 0.1.4 — Apache-2.0 OR MIT
 Source: https://github.com/vorner/bytes-utils
-cairo-rs 0.18.5 — MIT
+cairo-rs 0.22.11 — MIT
 Source: https://github.com/gtk-rs/gtk-rs-core
-cairo-sys-rs 0.18.2 — MIT
+cairo-sys-rs 0.22.9 — MIT
 Source: https://github.com/gtk-rs/gtk-rs-core
 camino 1.2.6 — MIT OR Apache-2.0
 Source: https://github.com/camino-rs/camino
-cargo-platform 0.1.9 — MIT OR Apache-2.0
+cargo-platform 0.3.3 — MIT OR Apache-2.0
 Source: https://github.com/rust-lang/cargo
-cargo_metadata 0.19.2 — MIT
+cargo_metadata 0.23.1 — MIT
 Source: https://github.com/oli-obk/cargo_metadata
-cargo_toml 0.22.3 — Apache-2.0 OR MIT
+cargo_toml 1.0.1 — Apache-2.0 OR MIT
 Source: https://gitlab.com/lib.rs/cargo_toml
 cc 1.4.7 — MIT OR Apache-2.0
 Source: https://github.com/rust-lang/cc-rs
-cfb 0.7.3 — MIT
+cfb 0.14.0 — MIT
 Source: https://github.com/mdsteele/rust-cfb
-cfg-expr 0.15.8 — MIT OR Apache-2.0
+cfg-expr 0.20.11 — MIT OR Apache-2.0
 Source: https://github.com/EmbarkStudios/cfg-expr
 cfg-if 1.0.5 — MIT OR Apache-2.0
 Source: https://github.com/rust-lang/cfg-if
 cfg_aliases 0.2.2 — MIT
 Source: https://github.com/katharostech/cfg_aliases
+chacha20 0.10.2 — MIT OR Apache-2.0
+Source: https://github.com/RustCrypto/stream-ciphers
 charset 0.1.5 — Apache-2.0 OR MIT
 Source: https://github.com/hsivonen/charset
 chrono 0.4.45 — MIT OR Apache-2.0
@@ -5879,8 +5930,6 @@ cmov 0.5.4 — Apache-2.0 OR MIT
 Source: https://github.com/RustCrypto/utils
 concurrent-queue 2.5.0 — Apache-2.0 OR MIT
 Source: https://github.com/smol-rs/concurrent-queue
-const-oid 0.9.6 — Apache-2.0 OR MIT
-Source: https://github.com/RustCrypto/formats/tree/master/const-oid
 const-oid 0.10.2 — Apache-2.0 OR MIT
 Source: https://github.com/RustCrypto/formats
 constant_time_eq 0.6.2 — CC0-1.0 OR MIT-0 OR Apache-2.0
@@ -5899,6 +5948,8 @@ core-graphics-types 0.2.0 — MIT OR Apache-2.0
 Source: https://github.com/servo/core-foundation-rs
 core_detect 1.0.0 — MIT OR Apache-2.0
 Source: https://github.com/thomcc/core_detect
+cpubits 0.1.1 — MIT OR Apache-2.0
+Source: https://github.com/RustCrypto/utils
 cpufeatures 0.2.17 — MIT OR Apache-2.0
 Source: https://github.com/RustCrypto/utils
 cpufeatures 0.3.1 — MIT OR Apache-2.0
@@ -5917,20 +5968,18 @@ crossbeam-queue 0.3.14 — MIT OR Apache-2.0
 Source: https://github.com/crossbeam-rs/crossbeam
 crossbeam-utils 0.8.23 — MIT OR Apache-2.0
 Source: https://github.com/crossbeam-rs/crossbeam
-crypto-bigint 0.5.5 — Apache-2.0 OR MIT
+crypto-bigint 0.7.12 — Apache-2.0 OR MIT
 Source: https://github.com/RustCrypto/crypto-bigint
 crypto-common 0.1.7 — MIT OR Apache-2.0
 Source: https://github.com/RustCrypto/traits
 crypto-common 0.2.2 — MIT OR Apache-2.0
 Source: https://github.com/RustCrypto/traits
-cssparser 0.36.0 — MPL-2.0
+cssparser 0.38.0 — MPL-2.0
 Source: https://github.com/servo/rust-cssparser
-cssparser-macros 0.6.1 — MPL-2.0
+cssparser-macros 0.7.1 — MPL-2.0
 Source: https://github.com/servo/rust-cssparser
-ctor 0.8.0 — Apache-2.0 OR MIT
-Source: https://github.com/mmastrac/rust-ctor
-ctor-proc-macro 0.0.7 — Apache-2.0 OR MIT
-Source: https://github.com/mmastrac/rust-ctor
+ctor 1.0.14 — Apache-2.0 OR MIT
+Source: https://github.com/mmastrac/linktime
 ctr 0.9.2 — MIT OR Apache-2.0
 Source: https://github.com/RustCrypto/block-modes
 ctutils 0.4.9 — Apache-2.0 OR MIT
@@ -5951,8 +6000,8 @@ data-encoding 2.11.1 — MIT
 Source: https://github.com/ia0/data-encoding
 dbus 0.9.12 — Apache-2.0 OR MIT
 Source: https://github.com/diwic/dbus-rs
-der 0.7.10 — Apache-2.0 OR MIT
-Source: https://github.com/RustCrypto/formats/tree/master/der
+der 0.8.3 — Apache-2.0 OR MIT
+Source: https://github.com/RustCrypto/formats
 deranged 0.5.8 — MIT OR Apache-2.0
 Source: https://github.com/jhpratt/deranged
 derive_builder 0.20.2 — MIT OR Apache-2.0
@@ -5969,8 +6018,8 @@ digest 0.10.7 — MIT OR Apache-2.0
 Source: https://github.com/RustCrypto/traits
 digest 0.11.3 — MIT OR Apache-2.0
 Source: https://github.com/RustCrypto/traits
-dirs 6.0.0 — MIT OR Apache-2.0
-Source: https://github.com/soc/dirs-rs
+dirs 7.0.0 — MIT OR Apache-2.0
+Source: https://codeberg.org/dirs/dirs-rs
 dirs-sys 0.5.0 — MIT OR Apache-2.0
 Source: https://github.com/dirs-dev/dirs-sys-rs
 dispatch2 0.3.1 — Zlib OR Apache-2.0 OR MIT
@@ -5981,7 +6030,7 @@ dlopen2 0.8.2 — MIT
 Source: https://github.com/OpenByteDev/dlopen2
 dlopen2_derive 0.4.3 — MIT
 Source: https://github.com/OpenByteDev/dlopen2
-dom_query 0.27.0 — MIT
+dom_query 0.30.0 — MIT
 Source: https://github.com/niklak/dom_query
 dotenvy 0.15.7 — MIT
 Source: https://github.com/allan2/dotenvy
@@ -5995,12 +6044,12 @@ dunce 1.0.5 — CC0-1.0 OR MIT-0 OR Apache-2.0
 Source: https://gitlab.com/kornelski/dunce
 dyn-clone 1.0.20 — MIT OR Apache-2.0
 Source: https://github.com/dtolnay/dyn-clone
-ecdsa 0.16.9 — Apache-2.0 OR MIT
-Source: https://github.com/RustCrypto/signatures/tree/master/ecdsa
+ecdsa 0.17.1 — Apache-2.0 OR MIT
+Source: https://github.com/RustCrypto/signatures
 either 1.18.0 — MIT OR Apache-2.0
 Source: https://github.com/rayon-rs/either
-elliptic-curve 0.13.8 — Apache-2.0 OR MIT
-Source: https://github.com/RustCrypto/traits/tree/master/elliptic-curve
+elliptic-curve 0.14.3 — Apache-2.0 OR MIT
+Source: https://github.com/RustCrypto/traits
 email-encoding 0.4.4 — MIT OR Apache-2.0
 Source: https://github.com/lettre/email-encoding
 email_address 0.2.9 — MIT
@@ -6023,7 +6072,7 @@ erased-serde 0.4.10 — MIT OR Apache-2.0
 Source: https://github.com/dtolnay/erased-serde
 errno 0.3.14 — MIT OR Apache-2.0
 Source: https://github.com/lambda-fairy/rust-errno
-etcetera 0.8.0 — MIT OR Apache-2.0
+etcetera 0.11.0 — MIT OR Apache-2.0
 Source: https://github.com/lunacookies/etcetera
 event-listener 2.5.3 — Apache-2.0 OR MIT
 Source: https://github.com/smol-rs/event-listener
@@ -6039,7 +6088,7 @@ fastrand 2.5.0 — Apache-2.0 OR MIT
 Source: https://github.com/smol-rs/fastrand
 fdeflate 0.3.7 — MIT OR Apache-2.0
 Source: https://github.com/image-rs/fdeflate
-ff 0.13.1 — MIT OR Apache-2.0
+ff 0.14.0 — MIT OR Apache-2.0
 Source: https://github.com/zkcrypto/ff
 field-offset 0.3.6 — MIT OR Apache-2.0
 Source: https://github.com/Diggsey/rust-field-offset
@@ -6049,12 +6098,10 @@ find-msvc-tools 0.1.13 — MIT OR Apache-2.0
 Source: https://github.com/rust-lang/cc-rs
 flate2 1.1.10 — MIT OR Apache-2.0
 Source: https://github.com/rust-lang/flate2-rs
-flume 0.11.1 — Apache-2.0 OR MIT
+flume 0.12.0 — Apache-2.0 OR MIT
 Source: https://github.com/zesterer/flume
 fnv 1.0.7 — Apache-2.0  OR  MIT
 Source: https://github.com/servo/rust-fnv
-foldhash 0.1.5 — Zlib
-Source: https://github.com/orlp/foldhash
 foldhash 0.2.0 — Zlib
 Source: https://github.com/orlp/foldhash
 foreign-types 0.3.2 — MIT OR Apache-2.0
@@ -6093,19 +6140,19 @@ futures-task 0.3.34 — MIT OR Apache-2.0
 Source: https://github.com/rust-lang/futures-rs
 futures-util 0.3.34 — MIT OR Apache-2.0
 Source: https://github.com/rust-lang/futures-rs
-gdk 0.18.2 — MIT
+gdk 0.19.0 — MIT
 Source: https://github.com/gtk-rs/gtk3-rs
-gdk-pixbuf 0.18.5 — MIT
+gdk-pixbuf 0.22.11 — MIT
 Source: https://github.com/gtk-rs/gtk-rs-core
-gdk-pixbuf-sys 0.18.0 — MIT
+gdk-pixbuf-sys 0.22.9 — MIT
 Source: https://github.com/gtk-rs/gtk-rs-core
-gdk-sys 0.18.2 — MIT
+gdk-sys 0.19.0 — MIT
 Source: https://github.com/gtk-rs/gtk3-rs
-gdkwayland-sys 0.18.2 — MIT
+gdkwayland-sys 0.19.0 — MIT
 Source: https://github.com/gtk-rs/gtk3-rs
-gdkx11 0.18.2 — MIT
+gdkx11 0.19.0 — MIT
 Source: https://github.com/gtk-rs/gtk3-rs
-gdkx11-sys 0.18.2 — MIT
+gdkx11-sys 0.19.0 — MIT
 Source: https://github.com/gtk-rs/gtk3-rs
 generic-array 0.14.7 — MIT
 Source: https://github.com/fizyk20/generic-array.git
@@ -6119,27 +6166,27 @@ getset 0.1.7 — MIT
 Source: https://github.com/jbaublitz/getset
 ghash 0.5.1 — Apache-2.0 OR MIT
 Source: https://github.com/RustCrypto/universal-hashes
-gio 0.18.4 — MIT
+gio 0.22.11 — MIT
 Source: https://github.com/gtk-rs/gtk-rs-core
-gio-sys 0.18.1 — MIT
+gio-sys 0.22.11 — MIT
 Source: https://github.com/gtk-rs/gtk-rs-core
-glib 0.18.5 — MIT
+glib 0.22.11 — MIT
 Source: https://github.com/gtk-rs/gtk-rs-core
-glib-macros 0.18.5 — MIT
+glib-macros 0.22.11 — MIT
 Source: https://github.com/gtk-rs/gtk-rs-core
-glib-sys 0.18.1 — MIT
+glib-sys 0.22.11 — MIT
 Source: https://github.com/gtk-rs/gtk-rs-core
 glob 0.3.4 — MIT OR Apache-2.0
 Source: https://github.com/rust-lang/glob
-gobject-sys 0.18.0 — MIT
+gobject-sys 0.22.9 — MIT
 Source: https://github.com/gtk-rs/gtk-rs-core
-group 0.13.0 — MIT OR Apache-2.0
+group 0.14.0 — MIT OR Apache-2.0
 Source: https://github.com/zkcrypto/group
-gtk 0.18.2 — MIT
+gtk 0.19.0 — MIT
 Source: https://github.com/gtk-rs/gtk3-rs
-gtk-sys 0.18.2 — MIT
+gtk-sys 0.19.0 — MIT
 Source: https://github.com/gtk-rs/gtk3-rs
-gtk3-macros 0.18.2 — MIT
+gtk3-macros 0.19.0 — MIT
 Source: https://github.com/gtk-rs/gtk3-rs
 h2 0.4.19 — MIT
 Source: https://github.com/hyperium/h2
@@ -6147,36 +6194,28 @@ hashbrown 0.12.3 — MIT OR Apache-2.0
 Source: https://github.com/rust-lang/hashbrown
 hashbrown 0.14.5 — MIT OR Apache-2.0
 Source: https://github.com/rust-lang/hashbrown
-hashbrown 0.15.5 — MIT OR Apache-2.0
+hashbrown 0.16.1 — MIT OR Apache-2.0
 Source: https://github.com/rust-lang/hashbrown
 hashbrown 0.17.1 — MIT OR Apache-2.0
 Source: https://github.com/rust-lang/hashbrown
 hashlink 0.9.1 — MIT OR Apache-2.0
 Source: https://github.com/kyren/hashlink
-hashlink 0.10.0 — MIT OR Apache-2.0
-Source: https://github.com/kyren/hashlink
-heck 0.4.1 — MIT OR Apache-2.0
-Source: https://github.com/withoutboats/heck
+hashlink 0.11.1 — MIT OR Apache-2.0
+Source: https://github.com/djc/hashlink
 heck 0.5.0 — MIT OR Apache-2.0
 Source: https://github.com/withoutboats/heck
 hex 0.4.3 — MIT OR Apache-2.0
 Source: https://github.com/KokaKiwi/rust-hex
-hkdf 0.12.4 — MIT OR Apache-2.0
+hkdf 0.13.0 — MIT OR Apache-2.0
 Source: https://github.com/RustCrypto/KDFs/
 hmac 0.12.1 — MIT OR Apache-2.0
 Source: https://github.com/RustCrypto/MACs
 hmac 0.13.0 — MIT OR Apache-2.0
 Source: https://github.com/RustCrypto/MACs
-home 0.5.12 — MIT OR Apache-2.0
-Source: https://github.com/rust-lang/cargo
-html5ever 0.38.0 — MIT OR Apache-2.0
+html5ever 0.40.1 — MIT OR Apache-2.0
 Source: https://github.com/servo/html5ever
-http 0.2.12 — MIT OR Apache-2.0
-Source: https://github.com/hyperium/http
 http 1.5.0 — MIT OR Apache-2.0
 Source: https://github.com/hyperium/http
-http-body 0.4.6 — MIT
-Source: https://github.com/hyperium/http-body
 http-body 1.1.0 — MIT
 Source: https://github.com/hyperium/http-body
 http-body-util 0.1.5 — MIT
@@ -6197,7 +6236,7 @@ hyper-tls 0.6.0 — MIT OR Apache-2.0
 Source: https://github.com/hyperium/hyper-tls
 hyper-util 0.1.20 — MIT
 Source: https://github.com/hyperium/hyper-util
-ico 0.5.0 — MIT
+ico 0.6.0 — MIT
 Source: https://github.com/mdsteele/rust-ico
 icu_collections 2.3.0 — Unicode-3.0
 Source: https://github.com/unicode-org/icu4x
@@ -6225,7 +6264,7 @@ indexmap 1.9.3 — Apache-2.0 OR MIT
 Source: https://github.com/bluss/indexmap
 indexmap 2.14.2 — Apache-2.0 OR MIT
 Source: https://github.com/indexmap-rs/indexmap
-infer 0.19.0 — MIT
+infer 0.22.0 — MIT
 Source: https://github.com/bojand/infer
 inout 0.1.4 — MIT OR Apache-2.0
 Source: https://github.com/RustCrypto/utils
@@ -6237,18 +6276,18 @@ is-wsl 0.4.0 — MIT
 Source: https://github.com/TheLarkInn/is-wsl
 itoa 1.0.18 — MIT OR Apache-2.0
 Source: https://github.com/dtolnay/itoa
-javascriptcore-rs 1.1.2 — MIT
+javascriptcore-rs 2.1.0 — MIT
 Source: https://github.com/tauri-apps/javascriptcore-rs
-javascriptcore-rs-sys 1.1.1 — MIT
+javascriptcore-rs-sys 2.1.0 — MIT
 Source: https://github.com/tauri-apps/javascriptcore-rs
 jobserver 0.1.35 — MIT OR Apache-2.0
 Source: https://github.com/rust-lang/jobserver-rs
-json-patch 3.0.1 — MIT OR Apache-2.0
+json-patch 5.0.0 — MIT OR Apache-2.0
 Source: https://github.com/idubrov/json-patch
-jsonptr 0.6.3 — MIT OR Apache-2.0
+jsonptr 0.8.2 — MIT OR Apache-2.0
 Source: https://github.com/chanced/jsonptr
-keyboard-types 0.7.0 — MIT OR Apache-2.0
-Source: https://github.com/pyfisch/keyboard-types
+keyboard-types 0.8.3 — MIT OR Apache-2.0
+Source: https://github.com/rust-windowing/keyboard-types
 lettre 0.11.26 — MIT
 Source: https://github.com/lettre/lettre
 libc 0.2.189 — MIT OR Apache-2.0
@@ -6261,7 +6300,7 @@ linux-raw-sys 0.12.1 — Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT
 Source: https://github.com/sunfishcode/linux-raw-sys
 litemap 0.8.3 — Unicode-3.0
 Source: https://github.com/unicode-org/icu4x
-local-ip-address 0.6.13 — MIT OR Apache-2.0
+local-ip-address 0.6.15 — MIT OR Apache-2.0
 Source: https://github.com/LeoBorai/local-ip-address
 lock_api 0.4.14 — MIT OR Apache-2.0
 Source: https://github.com/Amanieu/parking_lot
@@ -6271,12 +6310,10 @@ lru 0.18.4 — MIT
 Source: https://github.com/jeromefroe/lru-rs.git
 mailparse 0.15.0 — 0BSD
 Source: https://github.com/staktrace/mailparse
-markup5ever 0.38.0 — MIT OR Apache-2.0
+markup5ever 0.40.0 — MIT OR Apache-2.0
 Source: https://github.com/servo/html5ever
 matchit 0.8.4 — MIT AND BSD-3-Clause
 Source: https://github.com/ibraheemdev/matchit
-md-5 0.10.6 — MIT OR Apache-2.0
-Source: https://github.com/RustCrypto/hashes
 md-5 0.11.0 — MIT OR Apache-2.0
 Source: https://github.com/RustCrypto/hashes
 memchr 2.8.3 — Unlicense OR MIT
@@ -6287,7 +6324,7 @@ mime 0.3.17 — MIT OR Apache-2.0
 Source: https://github.com/hyperium/mime
 minimal-lexical 0.2.1 — MIT OR Apache-2.0
 Source: https://github.com/Alexhuszagh/minimal-lexical
-minisign-verify 0.2.5 — MIT
+minisign-verify 0.3.2 — MIT
 Source: https://github.com/jedisct1/rust-minisign-verify
 miniz_oxide 0.8.9 — MIT OR Zlib OR Apache-2.0
 Source: https://github.com/Frommi/miniz_oxide/tree/master/miniz_oxide
@@ -6295,7 +6332,7 @@ miniz_oxide 0.9.1 — MIT OR Zlib OR Apache-2.0
 Source: https://github.com/Frommi/miniz_oxide/tree/master/miniz_oxide
 mio 1.2.3 — MIT
 Source: https://github.com/tokio-rs/mio
-muda 0.19.3 — Apache-2.0 OR MIT
+muda 0.22.2 — Apache-2.0 OR MIT
 Source: https://github.com/tauri-apps/muda
 multiversion 0.9.0 — MIT OR Apache-2.0
 Source: https://github.com/calebzulawski/multiversion
@@ -6319,8 +6356,6 @@ nom 8.0.0 — MIT
 Source: https://github.com/rust-bakery/nom
 num-conv 0.2.2 — MIT OR Apache-2.0
 Source: https://github.com/jhpratt/num-conv
-num-integer 0.1.47 — MIT OR Apache-2.0
-Source: https://github.com/rust-num/num-integer
 num-traits 0.2.19 — MIT OR Apache-2.0
 Source: https://github.com/rust-num/num-traits
 objc2 0.6.4 — MIT
@@ -6340,6 +6375,10 @@ Source: https://github.com/madsmtm/objc2
 objc2-osa-kit 0.3.2 — Zlib OR Apache-2.0 OR MIT
 Source: https://github.com/madsmtm/objc2
 objc2-quartz-core 0.3.2 — Zlib OR Apache-2.0 OR MIT
+Source: https://github.com/madsmtm/objc2
+objc2-system-configuration 0.3.2 — Zlib OR Apache-2.0 OR MIT
+Source: https://github.com/madsmtm/objc2
+objc2-uniform-type-identifiers 0.3.2 — Zlib OR Apache-2.0 OR MIT
 Source: https://github.com/madsmtm/objc2
 objc2-web-kit 0.3.2 — Zlib OR Apache-2.0 OR MIT
 Source: https://github.com/madsmtm/objc2
@@ -6365,11 +6404,11 @@ osakit 0.3.1 — MIT OR Apache-2.0
 Source: https://github.com/mdevils/rust-osakit
 outref 0.5.2 — MIT
 Source: https://github.com/Nugine/outref
-p256 0.13.2 — Apache-2.0 OR MIT
-Source: https://github.com/RustCrypto/elliptic-curves/tree/master/p256
-pango 0.18.3 — MIT
+p256 0.14.0 — Apache-2.0 OR MIT
+Source: https://github.com/RustCrypto/elliptic-curves
+pango 0.22.9 — MIT
 Source: https://github.com/gtk-rs/gtk-rs-core
-pango-sys 0.18.0 — MIT
+pango-sys 0.22.11 — MIT
 Source: https://github.com/gtk-rs/gtk-rs-core
 parking 2.2.1 — Apache-2.0 OR MIT
 Source: https://github.com/smol-rs/parking
@@ -6381,19 +6420,19 @@ password-hash 0.5.0 — MIT OR Apache-2.0
 Source: https://github.com/RustCrypto/traits/tree/master/password-hash
 pbkdf2 0.12.2 — MIT OR Apache-2.0
 Source: https://github.com/RustCrypto/password-hashes/tree/master/pbkdf2
-pem-rfc7468 0.7.0 — Apache-2.0 OR MIT
-Source: https://github.com/RustCrypto/formats/tree/master/pem-rfc7468
+pem-rfc7468 1.0.0 — Apache-2.0 OR MIT
+Source: https://github.com/RustCrypto/formats
 percent-encoding 2.3.2 — MIT OR Apache-2.0
 Source: https://github.com/servo/rust-url/
-phf 0.13.1 — MIT
+phf 0.14.0 — MIT
 Source: https://github.com/rust-phf/rust-phf
-phf_codegen 0.13.1 — MIT
+phf_codegen 0.14.0 — MIT
 Source: https://github.com/rust-phf/rust-phf
-phf_generator 0.13.1 — MIT
+phf_generator 0.14.0 — MIT
 Source: https://github.com/rust-phf/rust-phf
-phf_macros 0.13.1 — MIT
+phf_macros 0.14.0 — MIT
 Source: https://github.com/rust-phf/rust-phf
-phf_shared 0.13.1 — MIT
+phf_shared 0.14.0 — MIT
 Source: https://github.com/rust-phf/rust-phf
 pin-project 1.1.13 — Apache-2.0 OR MIT
 Source: https://github.com/taiki-e/pin-project
@@ -6405,14 +6444,12 @@ pin-utils 0.1.0 — MIT OR Apache-2.0
 Source: https://github.com/rust-lang-nursery/pin-utils
 piper 0.2.5 — MIT OR Apache-2.0
 Source: https://github.com/smol-rs/piper
-pkcs8 0.10.2 — Apache-2.0 OR MIT
-Source: https://github.com/RustCrypto/formats/tree/master/pkcs8
+pkcs8 0.11.0 — Apache-2.0 OR MIT
+Source: https://github.com/RustCrypto/formats
 pkg-config 0.3.34 — MIT OR Apache-2.0
 Source: https://github.com/rust-lang/pkg-config-rs
 plist 1.10.1 — MIT
 Source: https://github.com/ebarnard/rust-plist/
-png 0.17.16 — MIT OR Apache-2.0
-Source: https://github.com/image-rs/image-png
 png 0.18.1 — MIT OR Apache-2.0
 Source: https://github.com/image-rs/image-png
 polling 3.11.0 — Apache-2.0 OR MIT
@@ -6423,22 +6460,14 @@ potential_utf 0.1.6 — Unicode-3.0
 Source: https://github.com/unicode-org/icu4x
 powerfmt 0.2.0 — MIT OR Apache-2.0
 Source: https://github.com/jhpratt/powerfmt
-ppv-lite86 0.2.21 — MIT OR Apache-2.0
-Source: https://github.com/cryptocorrosion/cryptocorrosion
 precomputed-hash 0.1.1 — MIT
 Source: https://github.com/emilio/precomputed-hash
-primeorder 0.13.6 — Apache-2.0 OR MIT
-Source: https://github.com/RustCrypto/elliptic-curves/tree/master/primeorder
-proc-macro-crate 1.3.1 — MIT OR Apache-2.0
-Source: https://github.com/bkchr/proc-macro-crate
-proc-macro-crate 2.0.2 — MIT OR Apache-2.0
-Source: https://github.com/bkchr/proc-macro-crate
+primefield 0.14.0 — Apache-2.0 OR MIT
+Source: https://github.com/RustCrypto/elliptic-curves
+primeorder 0.14.0 — Apache-2.0 OR MIT
+Source: https://github.com/RustCrypto/elliptic-curves
 proc-macro-crate 3.5.0 — MIT OR Apache-2.0
 Source: https://github.com/bkchr/proc-macro-crate
-proc-macro-error 1.0.4 — MIT OR Apache-2.0
-Source: https://gitlab.com/CreepySkeleton/proc-macro-error
-proc-macro-error-attr 1.0.4 — MIT OR Apache-2.0
-Source: https://gitlab.com/CreepySkeleton/proc-macro-error
 proc-macro2 1.0.107 — MIT OR Apache-2.0
 Source: https://github.com/dtolnay/proc-macro2
 quick-xml 0.42.0 — MIT
@@ -6447,12 +6476,12 @@ quote 1.0.47 — MIT OR Apache-2.0
 Source: https://github.com/dtolnay/quote
 quoted_printable 0.5.2 — 0BSD
 Source: https://github.com/staktrace/quoted-printable
-rand 0.8.8 — MIT OR Apache-2.0
-Source: https://github.com/rust-random/rand
-rand_chacha 0.3.1 — MIT OR Apache-2.0
+rand 0.10.5 — MIT OR Apache-2.0
 Source: https://github.com/rust-random/rand
 rand_core 0.6.4 — MIT OR Apache-2.0
 Source: https://github.com/rust-random/rand
+rand_core 0.10.1 — MIT OR Apache-2.0
+Source: https://github.com/rust-random/rand_core
 raw-window-handle 0.6.2 — MIT OR Apache-2.0 OR Zlib
 Source: https://github.com/rust-windowing/raw-window-handle
 regex 1.13.1 — MIT OR Apache-2.0
@@ -6467,9 +6496,9 @@ reqwest 0.12.28 — MIT OR Apache-2.0
 Source: https://github.com/seanmonstar/reqwest
 reqwest 0.13.5 — MIT OR Apache-2.0
 Source: https://github.com/seanmonstar/reqwest
-rfc6979 0.4.0 — Apache-2.0 OR MIT
-Source: https://github.com/RustCrypto/signatures/tree/master/rfc6979
-rfd 0.16.0 — MIT
+rfc6979 0.6.0 — Apache-2.0 OR MIT
+Source: https://github.com/RustCrypto/signatures
+rfd 0.18.0 — MIT
 Source: https://github.com/PolyMeilex/rfd
 ring 0.17.14 — Apache-2.0 AND ISC
 Source: https://github.com/briansmith/ring
@@ -6507,13 +6536,13 @@ schemars_derive 0.8.22 — MIT
 Source: https://github.com/GREsau/schemars
 scopeguard 1.2.0 — MIT OR Apache-2.0
 Source: https://github.com/bluss/scopeguard
-sec1 0.7.3 — Apache-2.0 OR MIT
-Source: https://github.com/RustCrypto/formats/tree/master/sec1
+sec1 0.8.1 — Apache-2.0 OR MIT
+Source: https://github.com/RustCrypto/formats
 security-framework 3.7.0 — MIT OR Apache-2.0
 Source: https://github.com/kornelski/rust-security-framework
 security-framework-sys 2.17.0 — MIT OR Apache-2.0
 Source: https://github.com/kornelski/rust-security-framework
-selectors 0.36.1 — MPL-2.0
+selectors 0.41.0 — MPL-2.0
 Source: https://github.com/servo/stylo
 self_cell 1.3.0 — Apache-2.0 OR GPL-2.0-only
 Source: https://github.com/Voultapher/self_cell
@@ -6535,8 +6564,6 @@ serde_path_to_error 0.1.20 — MIT OR Apache-2.0
 Source: https://github.com/dtolnay/path-to-error
 serde_repr 0.1.21 — MIT OR Apache-2.0
 Source: https://github.com/dtolnay/serde-repr
-serde_spanned 0.6.9 — MIT OR Apache-2.0
-Source: https://github.com/toml-rs/toml
 serde_spanned 1.1.1 — MIT OR Apache-2.0
 Source: https://github.com/toml-rs/toml
 serde_urlencoded 0.7.1 — MIT OR Apache-2.0
@@ -6549,7 +6576,7 @@ serialize-to-javascript 0.1.2 — MIT OR Apache-2.0
 Source: https://github.com/chippers/serialize-to-javascript
 serialize-to-javascript-impl 0.1.2 — MIT OR Apache-2.0
 Source: https://github.com/chippers/serialize-to-javascript
-servo_arc 0.4.3 — MIT OR Apache-2.0
+servo_arc 0.5.0 — MIT OR Apache-2.0
 Source: https://github.com/servo/stylo
 sha1 0.11.0 — MIT OR Apache-2.0
 Source: https://github.com/RustCrypto/hashes
@@ -6563,8 +6590,8 @@ shop-tools 1.1.2 — Apache-2.0
 Source: https://crates.io/crates/shop-tools
 signal-hook-registry 1.4.8 — MIT OR Apache-2.0
 Source: https://github.com/vorner/signal-hook
-signature 2.2.0 — Apache-2.0 OR MIT
-Source: https://github.com/RustCrypto/traits/tree/master/signature
+signature 3.0.0 — Apache-2.0 OR MIT
+Source: https://github.com/RustCrypto/traits
 simd-adler32 0.3.10 — MIT
 Source: https://github.com/mcountryman/simd-adler32
 simdutf8 0.1.5 — MIT OR Apache-2.0
@@ -6579,35 +6606,37 @@ socket2 0.6.5 — MIT OR Apache-2.0
 Source: https://github.com/rust-lang/socket2
 softbuffer 0.4.8 — MIT OR Apache-2.0
 Source: https://github.com/rust-windowing/softbuffer
-soup3 0.5.0 — MIT
+soup3 0.9.0 — MIT
 Source: https://gitlab.gnome.org/World/Rust/soup3-rs
-soup3-sys 0.5.0 — MIT
+soup3-sys 0.9.0 — MIT
 Source: https://gitlab.gnome.org/World/Rust/soup3-rs
 spin 0.9.9 — MIT
 Source: https://github.com/mvdnes/spin-rs.git
 spin 0.10.1 — MIT
 Source: https://github.com/mvdnes/spin-rs.git
-spki 0.7.3 — Apache-2.0 OR MIT
-Source: https://github.com/RustCrypto/formats/tree/master/spki
-sqlx 0.8.6 — MIT OR Apache-2.0
+spki 0.8.1 — Apache-2.0 OR MIT
+Source: https://github.com/RustCrypto/formats
+sqlx 0.9.1 — MIT OR Apache-2.0
 Source: https://github.com/launchbadge/sqlx
-sqlx-core 0.8.6 — MIT OR Apache-2.0
+sqlx-core 0.9.1 — MIT OR Apache-2.0
 Source: https://github.com/launchbadge/sqlx
-sqlx-macros 0.8.6 — MIT OR Apache-2.0
+sqlx-macros 0.9.1 — MIT OR Apache-2.0
 Source: https://github.com/launchbadge/sqlx
-sqlx-macros-core 0.8.6 — MIT OR Apache-2.0
+sqlx-macros-core 0.9.1 — MIT OR Apache-2.0
 Source: https://github.com/launchbadge/sqlx
-sqlx-postgres 0.8.6 — MIT OR Apache-2.0
+sqlx-postgres 0.9.1 — MIT OR Apache-2.0
 Source: https://github.com/launchbadge/sqlx
-sqlx-sqlite 0.8.6 — MIT OR Apache-2.0
+sqlx-sqlite 0.9.1 — MIT OR Apache-2.0
 Source: https://github.com/launchbadge/sqlx
 stable_deref_trait 1.2.1 — MIT OR Apache-2.0
 Source: https://github.com/storyyeller/stable_deref_trait
+static_vcruntime 3.0.0 — MIT OR Apache-2.0 OR Zlib
+Source: https://github.com/ChrisDenton/static_vcruntime
 stop-token 0.7.0 — MIT OR Apache-2.0
 Source: https://github.com/async-rs/stop-token
-string_cache 0.9.0 — MIT OR Apache-2.0
+string_cache 0.11.0 — MIT OR Apache-2.0
 Source: https://github.com/servo/string-cache
-string_cache_codegen 0.6.1 — MIT OR Apache-2.0
+string_cache_codegen 0.11.2 — MIT OR Apache-2.0
 Source: https://github.com/servo/string-cache
 stringprep 0.1.5 — MIT OR Apache-2.0
 Source: https://github.com/sfackler/rust-stringprep
@@ -6615,10 +6644,8 @@ strsim 0.11.1 — MIT
 Source: https://github.com/rapidfuzz/strsim-rs
 subtle 2.6.1 — BSD-3-Clause
 Source: https://github.com/dalek-cryptography/subtle
-swift-rs 1.0.8 — MIT OR Apache-2.0
+swift-rs 1.0.9 — MIT OR Apache-2.0
 Source: https://github.com/Brendonovich/swift-rs
-syn 1.0.109 — MIT OR Apache-2.0
-Source: https://github.com/dtolnay/syn
 syn 2.0.119 — MIT OR Apache-2.0
 Source: https://github.com/dtolnay/syn
 syn 3.0.6 — MIT OR Apache-2.0
@@ -6631,43 +6658,45 @@ system-configuration 0.7.0 — MIT OR Apache-2.0
 Source: https://github.com/mullvad/system-configuration-rs
 system-configuration-sys 0.6.0 — MIT OR Apache-2.0
 Source: https://github.com/mullvad/system-configuration-rs
-system-deps 6.2.2 — MIT OR Apache-2.0
+system-deps 7.0.8 — MIT OR Apache-2.0
 Source: https://github.com/gdesmott/system-deps
-tao 0.35.3 — Apache-2.0
+system-deps 9.0.1 — MIT OR Apache-2.0
+Source: https://github.com/gdesmott/system-deps
+tao 0.38.0 — Apache-2.0
 Source: https://github.com/tauri-apps/tao
 tar 0.4.46 — MIT OR Apache-2.0
 Source: https://github.com/composefs/tar-rs
-target-lexicon 0.12.16 — Apache-2.0 WITH LLVM-exception
+target-lexicon 0.13.5 — Apache-2.0 WITH LLVM-exception
 Source: https://github.com/bytecodealliance/target-lexicon
-tauri 2.11.6 — Apache-2.0 OR MIT
+tauri 2.13.0 — Apache-2.0 OR MIT
 Source: https://github.com/tauri-apps/tauri
-tauri-build 2.6.3 — Apache-2.0 OR MIT
+tauri-build 2.8.0 — Apache-2.0 OR MIT
 Source: https://github.com/tauri-apps/tauri
-tauri-codegen 2.6.3 — Apache-2.0 OR MIT
+tauri-codegen 2.8.0 — Apache-2.0 OR MIT
 Source: https://github.com/tauri-apps/tauri
-tauri-macros 2.6.3 — Apache-2.0 OR MIT
+tauri-macros 2.8.0 — Apache-2.0 OR MIT
 Source: https://github.com/tauri-apps/tauri
-tauri-plugin 2.6.3 — Apache-2.0 OR MIT
+tauri-plugin 2.8.0 — Apache-2.0 OR MIT
 Source: https://github.com/tauri-apps/tauri
-tauri-plugin-dialog 2.7.3 — Apache-2.0 OR MIT
+tauri-plugin-dialog 2.9.0 — Apache-2.0 OR MIT
 Source: https://github.com/tauri-apps/plugins-workspace
-tauri-plugin-fs 2.5.2 — Apache-2.0 OR MIT
+tauri-plugin-fs 2.8.0 — Apache-2.0 OR MIT
 Source: https://github.com/tauri-apps/plugins-workspace
-tauri-plugin-opener 2.5.5 — Apache-2.0 OR MIT
+tauri-plugin-opener 2.7.3 — Apache-2.0 OR MIT
 Source: https://github.com/tauri-apps/plugins-workspace
-tauri-plugin-process 2.3.1 — Apache-2.0 OR MIT
+tauri-plugin-process 2.4.0 — Apache-2.0 OR MIT
 Source: https://github.com/tauri-apps/plugins-workspace
-tauri-plugin-sql 2.4.1 — Apache-2.0 OR MIT
+tauri-plugin-sql 2.7.0 — Apache-2.0 OR MIT
 Source: https://github.com/tauri-apps/plugins-workspace
-tauri-plugin-updater 2.12.0 — Apache-2.0 OR MIT
+tauri-plugin-updater 2.14.1 — Apache-2.0 OR MIT
 Source: https://github.com/tauri-apps/plugins-workspace
-tauri-runtime 2.11.3 — Apache-2.0 OR MIT
+tauri-runtime 2.13.0 — Apache-2.0 OR MIT
 Source: https://github.com/tauri-apps/tauri
-tauri-runtime-wry 2.11.4 — Apache-2.0 OR MIT
+tauri-runtime-wry 2.13.0 — Apache-2.0 OR MIT
 Source: https://github.com/tauri-apps/tauri
-tauri-utils 2.9.3 — Apache-2.0 OR MIT
+tauri-utils 2.11.0 — Apache-2.0 OR MIT
 Source: https://github.com/tauri-apps/tauri
-tauri-winres 0.3.6 — MIT
+tauri-winres 0.3.7 — MIT
 Source: https://github.com/tauri-apps/winres
 tempfile 3.27.0 — MIT OR Apache-2.0
 Source: https://github.com/Stebalien/tempfile
@@ -6697,27 +6726,15 @@ tokio-macros 2.7.2 — MIT
 Source: https://github.com/tokio-rs/tokio
 tokio-native-tls 0.3.1 — MIT
 Source: https://github.com/tokio-rs/tls
-tokio-rustls 0.26.5 — MIT OR Apache-2.0
+tokio-rustls 0.26.6 — MIT OR Apache-2.0
 Source: https://github.com/rustls/tokio-rustls
 tokio-stream 0.1.19 — MIT
 Source: https://github.com/tokio-rs/tokio
-tokio-util 0.7.19 — MIT
+tokio-util 0.7.20 — MIT
 Source: https://github.com/tokio-rs/tokio
-toml 0.8.2 — MIT OR Apache-2.0
-Source: https://github.com/toml-rs/toml
-toml 0.9.12+spec-1.1.0 — MIT OR Apache-2.0
-Source: https://github.com/toml-rs/toml
 toml 1.1.6+spec-1.1.0 — MIT OR Apache-2.0
 Source: https://github.com/toml-rs/toml
-toml_datetime 0.6.3 — MIT OR Apache-2.0
-Source: https://github.com/toml-rs/toml
-toml_datetime 0.7.5+spec-1.1.0 — MIT OR Apache-2.0
-Source: https://github.com/toml-rs/toml
 toml_datetime 1.1.1+spec-1.1.0 — MIT OR Apache-2.0
-Source: https://github.com/toml-rs/toml
-toml_edit 0.19.15 — MIT OR Apache-2.0
-Source: https://github.com/toml-rs/toml
-toml_edit 0.20.2 — MIT OR Apache-2.0
 Source: https://github.com/toml-rs/toml
 toml_edit 0.25.15+spec-1.1.0 — MIT OR Apache-2.0
 Source: https://github.com/toml-rs/toml
@@ -6749,16 +6766,6 @@ typenum 1.20.1 — MIT OR Apache-2.0
 Source: https://github.com/paholg/typenum
 uds_windows 1.2.1 — MIT
 Source: https://github.com/haraldh/rust_uds_windows
-unic-char-property 0.9.0 — MIT OR Apache-2.0
-Source: https://github.com/open-i18n/rust-unic/
-unic-char-range 0.9.0 — MIT OR Apache-2.0
-Source: https://github.com/open-i18n/rust-unic/
-unic-common 0.9.0 — MIT OR Apache-2.0
-Source: https://github.com/open-i18n/rust-unic/
-unic-ucd-ident 0.9.0 — MIT OR Apache-2.0
-Source: https://github.com/open-i18n/rust-unic/
-unic-ucd-version 0.9.0 — MIT OR Apache-2.0
-Source: https://github.com/open-i18n/rust-unic/
 unicode-bidi 0.3.18 — MIT OR Apache-2.0
 Source: https://github.com/servo/unicode-bidi
 unicode-ident 1.0.26 — (MIT OR Apache-2.0) AND Unicode-3.0
@@ -6775,7 +6782,7 @@ untrusted 0.9.0 — ISC
 Source: https://github.com/briansmith/untrusted
 url 2.5.9 — MIT OR Apache-2.0
 Source: https://github.com/servo/rust-url
-urlpattern 0.3.0 — MIT
+urlpattern 0.6.0 — MIT
 Source: https://github.com/denoland/rust-urlpattern
 utf8_iter 1.0.4 — Apache-2.0 OR MIT
 Source: https://github.com/hsivonen/utf8_iter
@@ -6797,99 +6804,75 @@ walkdir 2.5.0 — Unlicense OR MIT
 Source: https://github.com/BurntSushi/walkdir
 want 0.3.1 — MIT
 Source: https://github.com/seanmonstar/want
-web_atoms 0.2.6 — MIT OR Apache-2.0
+web-time 1.1.0 — MIT OR Apache-2.0
+Source: https://github.com/daxpedda/web-time
+web_atoms 0.3.0 — MIT OR Apache-2.0
 Source: https://github.com/servo/html5ever
-webkit2gtk 2.0.2 — MIT
+webkit2gtk 3.1.0 — MIT
 Source: https://github.com/tauri-apps/webkit2gtk-rs
-webkit2gtk-sys 2.0.2 — MIT
+webkit2gtk-sys 3.1.0 — MIT
 Source: https://github.com/tauri-apps/webkit2gtk-rs
-webpki-roots 0.26.11 — CDLA-Permissive-2.0
-Source: https://github.com/rustls/webpki-roots
 webpki-roots 1.0.12 — CDLA-Permissive-2.0
 Source: https://github.com/rustls/webpki-roots
-webview2-com 0.38.2 — MIT
+webview2-com 0.39.1 — MIT
 Source: https://github.com/wravery/webview2-rs
 webview2-com-macros 0.8.1 — MIT
 Source: https://github.com/wravery/webview2-rs
-webview2-com-sys 0.38.2 — MIT
+webview2-com-sys 0.39.1 — MIT
 Source: https://github.com/wravery/webview2-rs
-whoami 1.6.1 — Apache-2.0 OR BSL-1.0 OR MIT
+whoami 2.1.3 — Apache-2.0 OR BSL-1.0 OR MIT
 Source: https://github.com/ardaku/whoami
 winapi 0.3.9 — MIT OR Apache-2.0
 Source: https://github.com/retep998/winapi-rs
 winapi-util 0.1.11 — Unlicense OR MIT
 Source: https://github.com/BurntSushi/winapi-util
-window-vibrancy 0.6.0 — Apache-2.0 OR MIT
+window-vibrancy 0.8.1 — Apache-2.0 OR MIT
 Source: https://github.com/tauri-apps/tauri-plugin-vibrancy
-windows 0.61.3 — MIT OR Apache-2.0
+windows 0.62.2 — MIT OR Apache-2.0
 Source: https://github.com/microsoft/windows-rs
-windows-collections 0.2.0 — MIT OR Apache-2.0
+windows-collections 0.3.2 — MIT OR Apache-2.0
 Source: https://github.com/microsoft/windows-rs
-windows-core 0.61.2 — MIT OR Apache-2.0
+windows-core 0.62.2 — MIT OR Apache-2.0
 Source: https://github.com/microsoft/windows-rs
-windows-future 0.2.1 — MIT OR Apache-2.0
+windows-future 0.3.2 — MIT OR Apache-2.0
 Source: https://github.com/microsoft/windows-rs
 windows-implement 0.60.2 — MIT OR Apache-2.0
 Source: https://github.com/microsoft/windows-rs
 windows-interface 0.59.3 — MIT OR Apache-2.0
 Source: https://github.com/microsoft/windows-rs
-windows-link 0.1.3 — MIT OR Apache-2.0
-Source: https://github.com/microsoft/windows-rs
 windows-link 0.2.1 — MIT OR Apache-2.0
 Source: https://github.com/microsoft/windows-rs
-windows-numerics 0.2.0 — MIT OR Apache-2.0
+windows-numerics 0.3.1 — MIT OR Apache-2.0
 Source: https://github.com/microsoft/windows-rs
 windows-registry 0.6.1 — MIT OR Apache-2.0
 Source: https://github.com/microsoft/windows-rs
-windows-result 0.3.4 — MIT OR Apache-2.0
-Source: https://github.com/microsoft/windows-rs
 windows-result 0.4.1 — MIT OR Apache-2.0
-Source: https://github.com/microsoft/windows-rs
-windows-strings 0.4.2 — MIT OR Apache-2.0
 Source: https://github.com/microsoft/windows-rs
 windows-strings 0.5.1 — MIT OR Apache-2.0
 Source: https://github.com/microsoft/windows-rs
-windows-sys 0.48.0 — MIT OR Apache-2.0
-Source: https://github.com/microsoft/windows-rs
 windows-sys 0.59.0 — MIT OR Apache-2.0
-Source: https://github.com/microsoft/windows-rs
-windows-sys 0.60.2 — MIT OR Apache-2.0
 Source: https://github.com/microsoft/windows-rs
 windows-sys 0.61.2 — MIT OR Apache-2.0
 Source: https://github.com/microsoft/windows-rs
-windows-targets 0.48.5 — MIT OR Apache-2.0
-Source: https://github.com/microsoft/windows-rs
 windows-targets 0.52.6 — MIT OR Apache-2.0
 Source: https://github.com/microsoft/windows-rs
-windows-targets 0.53.5 — MIT OR Apache-2.0
-Source: https://github.com/microsoft/windows-rs
-windows-threading 0.1.0 — MIT OR Apache-2.0
+windows-threading 0.2.1 — MIT OR Apache-2.0
 Source: https://github.com/microsoft/windows-rs
 windows-version 0.1.7 — MIT OR Apache-2.0
 Source: https://github.com/microsoft/windows-rs
-windows_x86_64_gnu 0.48.5 — MIT OR Apache-2.0
-Source: https://github.com/microsoft/windows-rs
 windows_x86_64_gnu 0.52.6 — MIT OR Apache-2.0
-Source: https://github.com/microsoft/windows-rs
-windows_x86_64_gnu 0.53.1 — MIT OR Apache-2.0
-Source: https://github.com/microsoft/windows-rs
-windows_x86_64_msvc 0.48.5 — MIT OR Apache-2.0
 Source: https://github.com/microsoft/windows-rs
 windows_x86_64_msvc 0.52.6 — MIT OR Apache-2.0
 Source: https://github.com/microsoft/windows-rs
-windows_x86_64_msvc 0.53.1 — MIT OR Apache-2.0
-Source: https://github.com/microsoft/windows-rs
-winnow 0.5.40 — MIT
-Source: https://github.com/winnow-rs/winnow
-winnow 0.7.15 — MIT
-Source: https://github.com/winnow-rs/winnow
 winnow 1.0.4 — MIT
 Source: https://github.com/winnow-rs/winnow
 winreg 0.55.0 — MIT
 Source: https://github.com/gentoo90/winreg-rs
+wnaf 0.14.1 — Apache-2.0 OR MIT
+Source: https://github.com/RustCrypto/elliptic-curves
 writeable 0.6.4 — Unicode-3.0
 Source: https://github.com/unicode-org/icu4x
-wry 0.55.1 — Apache-2.0 OR MIT
+wry 0.58.2 — Apache-2.0 OR MIT
 Source: https://github.com/tauri-apps/wry
 x11 2.21.0 — MIT
 Source: https://github.com/AltF02/x11-rs.git
@@ -6927,8 +6910,6 @@ zerovec 0.11.8 — Unicode-3.0
 Source: https://github.com/unicode-org/icu4x
 zerovec-derive 0.11.6 — Unicode-3.0
 Source: https://github.com/unicode-org/icu4x
-zip 4.6.1 — MIT
-Source: https://github.com/zip-rs/zip2.git
 zip 9.9.0 — MIT
 Source: https://github.com/zip-rs/zip2
 zlib-rs 0.6.8 — Zlib
@@ -7648,6 +7629,23 @@ Exhibit B - &quot;Incompatible With Secondary Licenses&quot; Notice
   defined by the Mozilla Public License, v. 2.0.
 
 ------------------------------------------------------------------------------
+BSD Zero Clause License
+------------------------------------------------------------------------------
+Copyright (C) 2019 by Kartikaya Gupta
+
+Permission to use, copy, modify, and/or distribute this software for any
+purpose with or without fee is hereby granted.
+
+THE SOFTWARE IS PROVIDED &quot;AS IS&quot; AND THE AUTHOR DISCLAIMS ALL WARRANTIES WITH
+REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF MERCHANTABILITY
+AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR ANY SPECIAL, DIRECT,
+INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES WHATSOEVER RESULTING FROM
+LOSS OF USE, DATA OR PROFITS, WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE OR
+OTHER TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR
+PERFORMANCE OF THIS SOFTWARE.
+
+
+------------------------------------------------------------------------------
 zlib License
 ------------------------------------------------------------------------------
 (C) 2024 Trifecta Tech Foundation
@@ -7669,23 +7667,6 @@ freely, subject to the following restrictions:
    misrepresented as being the original software.
 
 3. This notice may not be removed or altered from any source distribution.
-
-------------------------------------------------------------------------------
-BSD Zero Clause License
-------------------------------------------------------------------------------
-Copyright (C) 2019 by Kartikaya Gupta
-
-Permission to use, copy, modify, and/or distribute this software for any
-purpose with or without fee is hereby granted.
-
-THE SOFTWARE IS PROVIDED &quot;AS IS&quot; AND THE AUTHOR DISCLAIMS ALL WARRANTIES WITH
-REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF MERCHANTABILITY
-AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR ANY SPECIAL, DIRECT,
-INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES WHATSOEVER RESULTING FROM
-LOSS OF USE, DATA OR PROFITS, WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE OR
-OTHER TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR
-PERFORMANCE OF THIS SOFTWARE.
-
 
 ------------------------------------------------------------------------------
 Community Data License Agreement Permissive 2.0

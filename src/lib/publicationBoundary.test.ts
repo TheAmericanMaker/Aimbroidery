@@ -103,7 +103,7 @@ describe("public source snapshot boundaries", () => {
     expect(read("README.md")).toContain(`[pnpm](https://pnpm.io/) ${pnpmMajor}`);
     for (const workflow of [ciWorkflow, releaseWorkflow]) {
       // Actions are pinned by commit SHA with the tag in a trailing comment.
-      expect(workflow).toMatch(/uses: pnpm\/action-setup@[0-9a-f]{40} # v4/);
+      expect(workflow).toMatch(/uses: pnpm\/action-setup@[0-9a-f]{40} # v\d+(\.\d+)*/);
       expect(workflow).not.toMatch(/uses: [^\s@]+@(?![0-9a-f]{40}\b)/);
       expect(workflow).not.toContain("version: 9");
       expect(workflow).not.toContain("version: 11");
@@ -143,8 +143,11 @@ describe("public source snapshot boundaries", () => {
     const notices = read("src-tauri/THIRD-PARTY-NOTICES.txt");
     const releaseWorkflow = read(".github/workflows/release.yml");
 
-    for (const component of ["dompurify 3.5.0", "react 19.2.5", "tauri 2.11.6", "aws-sdk-s3 1.148.0"]) {
-      expect(notices).toContain(component);
+    // Check that key components are listed with some version; exact versions
+    // are enforced by notices:check against the lockfiles, so Dependabot bumps
+    // don't need to edit this test.
+    for (const component of ["dompurify", "react", "tauri", "aws-sdk-s3"]) {
+      expect(notices).toMatch(new RegExp(`^${component} \\d+\\.\\d+\\.\\d+ `, "m"));
     }
     expect(notices).not.toContain("/home/");
     expect(releaseWorkflow).toContain("run: pnpm notices:check");
