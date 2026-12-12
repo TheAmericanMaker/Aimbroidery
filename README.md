@@ -2,6 +2,8 @@
 
 A cross-platform, offline-first desktop application for embroidery shops. Aimbroidery brings customers, designs, stitch files, quotes, orders, invoices, production, inventory, email, scheduling, and AI-assisted workflows into one purpose-built tool.
 
+**Website:** https://theamericanmaker.github.io/Aimbroidery/ · **Download:** [latest release](https://github.com/TheAmericanMaker/Aimbroidery/releases/latest)
+
 The application is customer-facing as **Aimbroidery**; `shop-tools` is the internal project and package name.
 
 > **Contributing?** See [CONTRIBUTING.md](CONTRIBUTING.md) for code patterns, documentation rules, and feature checklists.
