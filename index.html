@@ -42,6 +42,9 @@ code{font-family:var(--mono);font-size:.88em;background:var(--sand);padding:.1em
 header.top{padding:22px 0}
 header.top .wrap{display:flex;align-items:center;justify-content:space-between;gap:24px}
 .wordmark{font-family:var(--serif);font-size:1.45rem;font-weight:500;text-decoration:none;letter-spacing:-.01em}
+.brand{display:flex;align-items:baseline;flex-wrap:wrap;gap:2px 14px;min-width:0}
+.madeby{font-family:var(--serif);font-style:italic;font-size:.86rem;color:var(--olive);padding-left:14px;border-left:1px solid var(--border-warm);line-height:1.3}
+@media (max-width:560px){.madeby{flex-basis:100%;padding-left:0;border-left:0}}
 nav.links{display:flex;gap:28px;font-size:.94rem}
 nav.links a{text-decoration:none;color:var(--charcoal)}
 nav.links a:hover{color:var(--clay)}
@@ -158,7 +161,10 @@ footer p+p{margin-top:8px}
 
 <header class="top">
   <div class="wrap">
-    <a class="wordmark" href="./">Aimbroidery</a>
+    <div class="brand">
+      <a class="wordmark" href="./">Aimbroidery</a>
+      <span class="madeby">Made by James Sesler for Ole Side Road Embroidery</span>
+    </div>
     <nav class="links" aria-label="Primary">
       <a href="#workflow">Workflow</a>
       <a href="#privacy">Your data</a>
