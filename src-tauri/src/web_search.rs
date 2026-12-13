@@ -1,4 +1,4 @@
-use crate::url_guard::validate_external_fetch_url;
+use crate::url_guard::{guarded_get, resolve_public_addrs, truncate_on_char_boundary};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
@@ -152,14 +152,14 @@ pub async fn web_search_query(request: WebSearchRequest) -> WebSearchResponse {
 /// Fetch a webpage's HTML content (bypasses CORS).
 /// Used to scrape organization websites for contact info, calendars, etc.
 ///
-/// URLs are validated against `url_guard::validate_external_fetch_url`:
-/// only http/https, and IP literals pointing at loopback / private /
-/// link-local / cloud-metadata ranges are rejected. This is an SSRF
-/// defense-in-depth check for AI-skill or compromised-frontend requests.
+/// The URL can come from third-party search results or from links on pages
+/// fetched earlier, so it is untrusted. `url_guard::guarded_get` resolves the
+/// host, refuses non-public addresses, pins the connection to the validated
+/// addresses, and re-validates every redirect hop.
 #[tauri::command]
 pub async fn fetch_webpage(request: FetchWebpageRequest) -> FetchWebpageResponse {
-    let safe_url = match validate_external_fetch_url(&request.url) {
-        Ok(u) => u,
+    let resp = match guarded_get(&request.url, std::time::Duration::from_secs(10)).await {
+        Ok(r) => r,
         Err(e) => {
             return FetchWebpageResponse {
                 ok: false,
@@ -169,59 +169,26 @@ pub async fn fetch_webpage(request: FetchWebpageRequest) -> FetchWebpageResponse
         }
     };
 
-    let client = reqwest::Client::builder()
-        .timeout(std::time::Duration::from_secs(10))
-        .user_agent("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36")
-        .build();
-
-    let client = match client {
-        Ok(c) => c,
-        Err(e) => {
-            return FetchWebpageResponse {
-                ok: false,
-                html: None,
-                error: Some(format!("Failed to create HTTP client: {}", e)),
-            }
-        }
-    };
-
-    let result = client.get(safe_url).send().await;
-
-    match result {
-        Ok(resp) => {
-            if resp.status().is_success() {
-                match resp.text().await {
-                    Ok(body) => {
-                        let max_len = request.max_length.unwrap_or(200_000);
-                        let trimmed = if body.len() > max_len {
-                            body[..max_len].to_string()
-                        } else {
-                            body
-                        };
-                        FetchWebpageResponse {
-                            ok: true,
-                            html: Some(trimmed),
-                            error: None,
-                        }
-                    }
-                    Err(e) => FetchWebpageResponse {
-                        ok: false,
-                        html: None,
-                        error: Some(format!("Failed to read response: {}", e)),
-                    },
-                }
-            } else {
-                FetchWebpageResponse {
-                    ok: false,
-                    html: None,
-                    error: Some(format!("HTTP {}", resp.status().as_u16())),
-                }
-            }
-        }
+    if !resp.status().is_success() {
+        return FetchWebpageResponse {
+            ok: false,
+            html: None,
+            error: Some(format!("HTTP {}", resp.status().as_u16())),
+        };
+    }
+    match resp.text().await {
+        Ok(body) => FetchWebpageResponse {
+            ok: true,
+            html: Some(truncate_on_char_boundary(
+                body,
+                request.max_length.unwrap_or(200_000),
+            )),
+            error: None,
+        },
         Err(e) => FetchWebpageResponse {
             ok: false,
             html: None,
-            error: Some(format!("Network error: {}", e)),
+            error: Some(format!("Failed to read response: {}", e)),
         },
     }
 }
@@ -436,7 +403,10 @@ pub async fn fetch_webpage_crawl4ai(request: Crawl4AIRequest) -> Crawl4AIRespons
             error: Some(format!("Crawl4AI endpoint rejected: {e}")),
         };
     }
-    if let Err(e) = validate_external_fetch_url(&request.url) {
+    // Crawl4AI does the fetching (and follows redirects) itself, so the best
+    // we can do here is refuse targets that are, or resolve to, non-public
+    // addresses. Run Crawl4AI somewhere that cannot reach sensitive services.
+    if let Err(e) = resolve_public_addrs(&request.url).await {
         return Crawl4AIResponse {
             ok: false,
             markdown: None,
@@ -495,12 +465,10 @@ pub async fn fetch_webpage_crawl4ai(request: Crawl4AIRequest) -> Crawl4AIRespons
                             .unwrap_or("")
                             .to_string();
 
-                        let max_len = request.max_length.unwrap_or(100_000);
-                        let trimmed = if markdown.len() > max_len {
-                            markdown[..max_len].to_string()
-                        } else {
-                            markdown
-                        };
+                        let trimmed = truncate_on_char_boundary(
+                            markdown,
+                            request.max_length.unwrap_or(100_000),
+                        );
 
                         if trimmed.is_empty() {
                             Crawl4AIResponse {
