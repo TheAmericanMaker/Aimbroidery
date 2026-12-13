@@ -2,6 +2,16 @@
 
 ## [Unreleased]
 
+## [1.1.3] - Unreleased
+
+### Security
+- **Hardened external URL fetching against SSRF via redirects, DNS, and IPv6.** Pages fetched for Customer Finder (and Crawl4AI targets) could previously reach private addresses: a public page could redirect to `169.254.169.254` or a router, a public name could resolve to `127.0.0.1`, and private IPv6 forms such as `::ffff:127.0.0.1`, `fc00::/7` and `fe80::/10` were not blocked. `fetch_webpage` now resolves the host itself, refuses any non-public address (including IPv4 embedded in mapped, compatible, NAT64 and 6to4 IPv6), connects only to the addresses it checked, and validates every redirect hop (at most 5). It also bypasses system HTTP proxies so the address check can't be sidestepped, and identifies itself as `Aimbroidery/<version>` instead of a browser.
+- **Web search API key encrypted at rest.** The Serper / SerpAPI / Google key was stored in plaintext in the settings table. It is now vault-encrypted like other credentials, and existing values are encrypted on the next launch.
+
+### Fixed
+- Fetched pages longer than the length limit no longer crash when the cut falls inside a multibyte character.
+- The Ollama endpoint check now handles bracketed IPv6 addresses and applies IPv4 rules to IPv4-mapped forms.
+
 ## [1.1.2] - 2026-12-11 (first public release)
 
 ### Security
