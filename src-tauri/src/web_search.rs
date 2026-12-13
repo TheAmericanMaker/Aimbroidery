@@ -403,9 +403,12 @@ pub async fn fetch_webpage_crawl4ai(request: Crawl4AIRequest) -> Crawl4AIRespons
             error: Some(format!("Crawl4AI endpoint rejected: {e}")),
         };
     }
-    // Crawl4AI does the fetching (and follows redirects) itself, so the best
-    // we can do here is refuse targets that are, or resolve to, non-public
-    // addresses. Run Crawl4AI somewhere that cannot reach sensitive services.
+    // Crawl4AI does the fetching itself: it does its own DNS lookup and
+    // follows redirects. We can only (a) refuse targets that are, or resolve
+    // to, non-public addresses before sending them, and (b) drop the result if
+    // Crawl4AI reports that it ended up on a non-public URL. A DNS answer that
+    // changes between our check and Crawl4AI's fetch is NOT covered, so run
+    // Crawl4AI on a network that cannot reach sensitive services.
     if let Err(e) = resolve_public_addrs(&request.url).await {
         return Crawl4AIResponse {
             ok: false,
@@ -416,6 +419,7 @@ pub async fn fetch_webpage_crawl4ai(request: Crawl4AIRequest) -> Crawl4AIRespons
 
     let client = match reqwest::Client::builder()
         .timeout(std::time::Duration::from_secs(30))
+        .redirect(reqwest::redirect::Policy::none())
         .build()
     {
         Ok(c) => c,
@@ -449,7 +453,20 @@ pub async fn fetch_webpage_crawl4ai(request: Crawl4AIRequest) -> Crawl4AIRespons
             if resp.status().is_success() {
                 match resp.json::<Value>().await {
                     Ok(data) => {
-                        // Crawl4AI returns { results: [{ markdown: "..." }] }
+                        // Crawl4AI returns { results: [{ markdown: "...", redirected_url: "..." }] }
+                        if let Some(final_url) = crawl4ai_final_url(&data) {
+                            if final_url != request.url {
+                                if let Err(e) = resolve_public_addrs(&final_url).await {
+                                    return Crawl4AIResponse {
+                                        ok: false,
+                                        markdown: None,
+                                        error: Some(format!(
+                                            "Crawl4AI result dropped: it was redirected to a blocked address ({e})"
+                                        )),
+                                    };
+                                }
+                            }
+                        }
                         let markdown = data
                             .get("results")
                             .and_then(|r| r.as_array())
@@ -505,5 +522,35 @@ pub async fn fetch_webpage_crawl4ai(request: Crawl4AIRequest) -> Crawl4AIRespons
             markdown: None,
             error: Some(format!("Network error: {}", e)),
         },
+    }
+}
+
+/// The URL Crawl4AI says it finally fetched, if it reports one.
+fn crawl4ai_final_url(data: &Value) -> Option<String> {
+    let item = data.get("results")?.as_array()?.first()?;
+    item.get("redirected_url")
+        .and_then(|v| v.as_str())
+        .filter(|s| !s.is_empty())
+        .map(str::to_string)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::crawl4ai_final_url;
+
+    #[test]
+    fn crawl4ai_final_url_is_read_from_the_first_result() {
+        let data = serde_json::json!({
+            "results": [{ "markdown": "x", "redirected_url": "http://169.254.169.254/" }]
+        });
+        assert_eq!(
+            crawl4ai_final_url(&data).as_deref(),
+            Some("http://169.254.169.254/")
+        );
+        assert_eq!(
+            crawl4ai_final_url(&serde_json::json!({ "results": [{}] })),
+            None
+        );
+        assert_eq!(crawl4ai_final_url(&serde_json::json!({})), None);
     }
 }

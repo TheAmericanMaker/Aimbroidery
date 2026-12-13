@@ -17,6 +17,7 @@ use std::collections::HashMap;
 
 static HTTP_CLIENT: Lazy<Client> = Lazy::new(|| {
     Client::builder()
+        .redirect(reqwest::redirect::Policy::none())
         .timeout(std::time::Duration::from_secs(120))
         .build()
         .expect("Failed to build HTTP client")
@@ -84,6 +85,7 @@ pub async fn ollama_proxy_stream(request: ProxyRequest) -> Result<ProxyResponse,
     let url = validate_ollama_url(&request.url)?;
     // Same as ollama_proxy_request but with a longer timeout for model pulls
     let client = Client::builder()
+        .redirect(reqwest::redirect::Policy::none())
         .timeout(std::time::Duration::from_secs(3600))
         .build()
         .map_err(|e| format!("Failed to build client: {}", e))?;

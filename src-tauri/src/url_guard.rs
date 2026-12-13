@@ -86,8 +86,8 @@ fn embedded_ipv4(ip: &Ipv6Addr) -> Option<Ipv4Addr> {
     if s[..6].iter().all(|x| *x == 0) {
         return Some(tail);
     }
-    // 64:ff9b::/96 well-known NAT64 prefix, and 64:ff9b:1::/48 local-use.
-    if s[0] == 0x0064 && s[1] == 0xff9b {
+    // 64:ff9b::/96 well-known NAT64 prefix: the IPv4 address is the last 32 bits.
+    if s[0] == 0x0064 && s[1] == 0xff9b && s[2..6].iter().all(|x| *x == 0) {
         return Some(tail);
     }
     // 2002::/16 6to4: the IPv4 address is in segments 1-2.
@@ -116,6 +116,7 @@ fn ipv6_is_non_public(ip: &Ipv6Addr) -> bool {
         || (s[0] & 0xffc0) == 0xfec0 // fec0::/10 deprecated site-local
         || (s[0] == 0x2001 && s[1] == 0x0db8) // 2001:db8::/32 documentation
         || (s[0] == 0x2001 && s[1] == 0x0000) // 2001::/32 Teredo (client v4 is obfuscated)
+        || (s[0] == 0x0064 && s[1] == 0xff9b && s[2] == 0x0001) // 64:ff9b:1::/48 local-use NAT64 (RFC 8215)
         || (s[0] == 0x0100 && s[1..4].iter().all(|x| *x == 0)) // 100::/64 discard
 }
 
@@ -158,9 +159,11 @@ pub fn validate_ollama_url(raw: &str) -> Result<Url, String> {
         Some(Host::Ipv6(v6)) => {
             if v6.is_loopback() {
                 Ok(())
-            } else if let Some(v4) = embedded_ipv4(&v6).filter(|_| !v6.is_unspecified()) {
-                // An IPv6 form that carries an IPv4 address gets the IPv4
-                // rules, so ::ffff:169.254.169.254 is blocked like the v4 form.
+            } else if let Some(v4) = v6.to_ipv4_mapped() {
+                // ::ffff:a.b.c.d is the IPv4 address itself, so it gets the
+                // IPv4 rules (::ffff:169.254.169.254 is blocked like the v4
+                // form). Other embedding forms (6to4, NAT64, compatible)
+                // route off-host and fall through to the rejection below.
                 check_local_service_v4(v4)
             } else {
                 Err(format!("Ollama proxy rejected non-loopback IPv6: {v6}"))
@@ -183,10 +186,19 @@ pub fn validate_ollama_url(raw: &str) -> Result<Url, String> {
 }
 
 fn check_local_service_v4(v4: Ipv4Addr) -> Result<(), String> {
-    if BLOCKED_METADATA_IPS.contains(&v4) || v4.is_link_local() {
-        return Err(format!("Blocked cloud metadata/link-local address: {v4}"));
+    // Same allow-list as 1.1.2: loopback, RFC1918, link-local, CGNAT (e.g.
+    // Tailscale 100.x), broadcast and unspecified, minus the metadata IPs.
+    if BLOCKED_METADATA_IPS.contains(&v4) {
+        return Err(format!("Blocked cloud metadata address: {v4}"));
     }
-    if v4.is_loopback() || v4.is_private() {
+    let o = v4.octets();
+    if v4.is_loopback()
+        || v4.is_private()
+        || v4.is_link_local()
+        || v4.is_broadcast()
+        || v4.is_unspecified()
+        || (o[0] == 100 && (o[1] & 0xC0) == 0x40)
+    {
         Ok(())
     } else {
         Err(format!(
@@ -197,6 +209,11 @@ fn check_local_service_v4(v4: Ipv4Addr) -> Result<(), String> {
 
 fn check_external_url(raw: &str, blocked: fn(IpAddr) -> bool) -> Result<Url, String> {
     let url = parse_and_check_scheme(raw)?;
+    if !url.username().is_empty() || url.password().is_some() {
+        return Err(
+            "External fetch blocked: URLs with embedded credentials are not allowed".to_string(),
+        );
+    }
     match url.host() {
         None => Err("URL is missing a host".to_string()),
         Some(Host::Ipv4(v4)) if blocked(IpAddr::V4(v4)) => Err(format!(
@@ -387,6 +404,7 @@ mod tests {
             "64:ff9b::127.0.0.1",
             "64:ff9b::a9fe:a9fe",
             "64:ff9b:1::10.0.0.1",
+            "64:ff9b:1:a9fe:a9:fe00:808:808",
             // 6to4 of a private v4
             "2002:7f00:1::1",
             "2002:c0a8:101::1",
@@ -425,6 +443,8 @@ mod tests {
             "http://printer.home.arpa/",
             "file:///etc/hosts",
             "ftp://example.com/",
+            "http://user:pw@example.com/",
+            "http://user@example.com/",
         ] {
             assert!(
                 validate_external_fetch_url(bad).is_err(),
@@ -442,6 +462,8 @@ mod tests {
         assert!(validate_ollama_url("http://ollama-box.local").is_ok());
         assert!(validate_ollama_url("http://[::1]:11434").is_ok());
         assert!(validate_ollama_url("http://[::ffff:192.168.1.10]:11434").is_ok());
+        // Same IPv4 allow-list as 1.1.2, e.g. Tailscale's CGNAT range.
+        assert!(validate_ollama_url("http://100.101.102.103:11434").is_ok());
     }
 
     #[test]
@@ -451,6 +473,11 @@ mod tests {
         assert!(validate_ollama_url("http://[::ffff:169.254.169.254]").is_err());
         assert!(validate_ollama_url("http://[::ffff:8.8.8.8]").is_err());
         assert!(validate_ollama_url("http://[fe80::1]").is_err());
+        assert!(validate_ollama_url("http://100.100.100.200").is_err());
+        // 6to4 / NAT64 / compatible forms route off-host: not "LAN".
+        assert!(validate_ollama_url("http://[2002:c0a8:10a::1]").is_err());
+        assert!(validate_ollama_url("http://[64:ff9b::c0a8:10a]").is_err());
+        assert!(validate_ollama_url("http://[::192.168.1.10]").is_err());
         assert!(validate_ollama_url("http://evil.example.com").is_err());
         assert!(validate_ollama_url("file:///etc/passwd").is_err());
     }
@@ -508,6 +535,8 @@ mod tests {
                         "/to-router" => ("307 Temporary Redirect", Some("http://192.168.1.1/"), ""),
                         "/to-localhost-name" => ("302 Found", Some("http://localhost/"), ""),
                         "/to-file" => ("302 Found", Some("file:///etc/passwd"), ""),
+                        "/to-creds" => ("302 Found", Some("http://user:pw@example.com/"), ""),
+                        "/to-scheme-relative" => ("302 Found", Some("//169.254.169.254/"), ""),
                         "/to-final" => ("302 Found", Some("/final"), ""),
                         "/loop" => ("302 Found", Some("/loop"), ""),
                         "/final" => ("200 OK", None, "hello"),
@@ -539,6 +568,8 @@ mod tests {
             "/to-router",
             "/to-localhost-name",
             "/to-file",
+            "/to-creds",
+            "/to-scheme-relative",
         ] {
             let url = format!("http://{addr}{path}");
             let err = guarded_get_with(&url, Duration::from_secs(5), test_policy)

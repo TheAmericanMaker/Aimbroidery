@@ -5,12 +5,14 @@
 ## [1.1.3] - Unreleased
 
 ### Security
-- **Hardened external URL fetching against SSRF via redirects, DNS, and IPv6.** Pages fetched for Customer Finder (and Crawl4AI targets) could previously reach private addresses: a public page could redirect to `169.254.169.254` or a router, a public name could resolve to `127.0.0.1`, and private IPv6 forms such as `::ffff:127.0.0.1`, `fc00::/7` and `fe80::/10` were not blocked. `fetch_webpage` now resolves the host itself, refuses any non-public address (including IPv4 embedded in mapped, compatible, NAT64 and 6to4 IPv6), connects only to the addresses it checked, and validates every redirect hop (at most 5). It also bypasses system HTTP proxies so the address check can't be sidestepped, and identifies itself as `Aimbroidery/<version>` instead of a browser.
+- **Hardened external URL fetching against SSRF via redirects, DNS, and IPv6.** Web pages fetched for Customer Finder could previously reach private addresses: a public page could redirect to `169.254.169.254` or a router, a public name could resolve to `127.0.0.1`, and private IPv6 forms such as `::ffff:127.0.0.1`, `fc00::/7` and `fe80::/10` (and any bracketed IPv6 literal) were not blocked. The built-in fetcher now resolves the host itself, refuses any non-public address (including IPv4 embedded in mapped, compatible, NAT64 and 6to4 IPv6), connects only to the addresses it checked, validates every redirect hop (at most 5), refuses URLs with embedded credentials, bypasses system HTTP proxies so the address check can't be sidestepped, and identifies itself as `Aimbroidery/<version>` instead of a browser.
+- **Crawl4AI is only partly covered.** If you set a Crawl4AI endpoint, Crawl4AI fetches pages itself. Aimbroidery now refuses targets that are or resolve to non-public addresses and drops results that Crawl4AI reports were redirected to one, but it cannot stop a DNS answer that changes between its check and Crawl4AI's fetch. Run Crawl4AI on a network that can't reach sensitive services, or leave the endpoint empty to use the built-in fetcher.
+- **Local-service clients no longer follow redirects.** The Ollama proxy and the Crawl4AI request itself now refuse redirects instead of following them.
 - **Web search API key encrypted at rest.** The Serper / SerpAPI / Google key was stored in plaintext in the settings table. It is now vault-encrypted like other credentials, and existing values are encrypted on the next launch.
 
 ### Fixed
 - Fetched pages longer than the length limit no longer crash when the cut falls inside a multibyte character.
-- The Ollama endpoint check now handles bracketed IPv6 addresses and applies IPv4 rules to IPv4-mapped forms.
+- The Ollama and Crawl4AI endpoint check now accepts bracketed IPv6 loopback and applies the IPv4 rules to IPv4-mapped addresses (`::ffff:a.b.c.d`). The IPv4 rules are unchanged from 1.1.2.
 
 ## [1.1.2] - 2026-12-11 (first public release)
 
