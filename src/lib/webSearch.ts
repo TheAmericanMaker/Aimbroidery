@@ -1,5 +1,6 @@
 import { invoke } from "@tauri-apps/api/core";
 import { settingsRepo } from "./repositories";
+import { credentialVault } from "./credentialVault";
 import { recordSyncError } from "./syncHealth";
 import {
   GoogleCustomResponse as GoogleCustomResponseSchema,
@@ -61,7 +62,7 @@ interface LocationAutocompleteResponse {
 export async function getSearchConfig(): Promise<WebSearchConfig> {
   const [provider, apiKey, engineId] = await Promise.all([
     settingsRepo.get("web_search_provider"),
-    settingsRepo.get("web_search_api_key"),
+    credentialVault.get("web_search_api_key"),
     settingsRepo.get("web_search_engine_id"),
   ]);
   return {

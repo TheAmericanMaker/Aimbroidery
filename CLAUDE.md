@@ -350,7 +350,7 @@ Tests are colocated (`*.test.ts` next to the source file). Run `pnpm test` to ex
 - Primary platform is Windows (Tauri provides cross-platform)
 
 ### Security Posture
-- Shop credentials (AI API keys, SMTP/IMAP passwords, S3 keys, backup passphrases) are encrypted at rest with AES-256-GCM (`localEncryption.ts`, `credentialVault.ts`); never log or export them in plaintext.
+- Shop credentials (AI API keys, the web search API key, SMTP/IMAP passwords, S3 keys, backup passphrases) are encrypted at rest with AES-256-GCM (`localEncryption.ts`, `credentialVault.ts`); never log or export them in plaintext.
 - Outbound requests go only to providers the shop configured: AI keys are sent to the selected provider, search keys to the selected search API, and the built-in Ollama proxy only forwards to localhost endpoints.
 - The LAN portal (`portal.rs`) serves token-scoped customer pages; tokens are unique per order/proof/invoice and the owner dashboard token can be rotated.
 - The updater verifies signed artifacts against the public key in `tauri.conf.json`; releases must be tagged and built through the release workflow.

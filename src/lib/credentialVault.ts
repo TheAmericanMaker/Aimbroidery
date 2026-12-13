@@ -45,6 +45,8 @@ const VAULT_ELIGIBLE_KEYS = new Set([
   "cloud_backup_access_key",
   "cloud_backup_secret_key",
   "cloud_backup_passphrase",
+  // Web search provider key (Serper / SerpAPI / Google Custom Search)
+  "web_search_api_key",
   // One key per bring-your-own AI provider (ai_anthropic_key, ai_openai_key, …)
   ...AI_API_KEY_SETTINGS,
 ]);
