@@ -1119,8 +1119,6 @@ pub async fn portal_start(
     shop_name: Option<String>,
     lan_access: Option<bool>,
 ) -> Result<String, String> {
-    use tauri::Manager;
-
     let mut handle = SERVER_HANDLE.lock().await;
     if handle.is_some() {
         return Err("Portal server is already running".to_string());
@@ -1129,13 +1127,10 @@ pub async fn portal_start(
     let port = port.unwrap_or(3456);
     let shop_name = shop_name.unwrap_or_else(|| "Aimbroidery Shop".to_string());
 
-    let app_data = app
-        .path()
-        .app_data_dir()
-        .map_err(|e| format!("Failed to get AppData dir: {e}"))?;
-
-    let db_path = app_data
-        .join("embroidery_shop.db")
+    // The database lives in the app config dir (see `crate::database_dir`),
+    // which on Linux is not the AppData dir.
+    let db_path = crate::database_dir(&app)?
+        .join(crate::DB_FILENAME)
         .to_string_lossy()
         .to_string();
 

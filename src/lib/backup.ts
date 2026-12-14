@@ -1,14 +1,13 @@
-import { copyFile, exists, mkdir, readDir, remove, BaseDirectory } from "@tauri-apps/plugin-fs";
+import { exists, mkdir, readDir, remove, BaseDirectory } from "@tauri-apps/plugin-fs";
 import { save, open, ask } from "@tauri-apps/plugin-dialog";
 import { invoke } from "@tauri-apps/api/core";
 import { appDataDir, join } from "@tauri-apps/api/path";
 import { revealItemInDir } from "@tauri-apps/plugin-opener";
 import { query, execute, closeDatabase, getActiveConfig, initDatabase } from "./database";
 
+import { getDatabaseFilePath } from "./dbFile";
+
 const BACKUP_DIR = "backups";
-// Use shared constant to prevent filename drift (fixes D6.3)
-import { DB_FILENAME } from "./databaseAdapter";
-const DB_FILE = DB_FILENAME;
 const MAX_BACKUPS = 10; // Keep the latest N backups, prune older ones
 
 /**
@@ -26,23 +25,16 @@ export async function createBackup(): Promise<string> {
   const now = new Date();
   const timestamp = now.toISOString().replace(/[:.]/g, "-").replace("T", "_").slice(0, 19);
   const backupName = `backup_${timestamp}.db`;
-  const backupPath = `${BACKUP_DIR}/${backupName}`;
 
-  // Copy database file
-  await copyFile(DB_FILE, backupPath, {
-    fromPathBaseDir: BaseDirectory.AppData,
-    toPathBaseDir: BaseDirectory.AppData,
-  });
+  // Copy the database file. It lives in the app config dir (see dbFile.ts),
+  // which on Linux is not AppData, so copy by absolute path.
+  const dbPath = await getDatabaseFilePath();
+  const backupAbs = await join(await appDataDir(), BACKUP_DIR, backupName);
+  await invoke("copy_file_to", { source: dbPath, destination: backupAbs });
 
-  // Also copy WAL and SHM files if they exist (for consistency)
+  // Also copy the WAL file if it exists (for consistency)
   try {
-    const walExists = await exists(`${DB_FILE}-wal`, { baseDir: BaseDirectory.AppData });
-    if (walExists) {
-      await copyFile(`${DB_FILE}-wal`, `${backupPath}-wal`, {
-        fromPathBaseDir: BaseDirectory.AppData,
-        toPathBaseDir: BaseDirectory.AppData,
-      });
-    }
+    await invoke("copy_file_to", { source: `${dbPath}-wal`, destination: `${backupAbs}-wal` });
   } catch {
     // WAL might not exist, that's fine
   }
@@ -75,9 +67,8 @@ export async function exportBackup(): Promise<boolean> {
 
   if (!savePath) return false;
 
-  // Build the absolute source path within AppData
-  const base = await appDataDir();
-  const sourcePath = await join(base, DB_FILE);
+  // The database lives in the app config dir (not AppData on Linux).
+  const sourcePath = await getDatabaseFilePath();
 
   // Use Rust command to copy outside the FS plugin sandbox
   await invoke("copy_file_to", { source: sourcePath, destination: savePath });
@@ -86,7 +77,7 @@ export async function exportBackup(): Promise<boolean> {
 }
 
 /**
- * Export the ENTIRE AppData folder as a zip file.
+ * Export the ENTIRE AppData folder plus the database as a zip file.
  * Includes: database, images, designs, stitch files, settings.
  * Excludes: backups/ subdirectory.
  */
@@ -109,7 +100,8 @@ export async function exportFullBackup(): Promise<boolean> {
 
 /**
  * Restore from a full zip backup.
- * Extracts the zip to the AppData directory, overwriting existing files.
+ * Extracts the zip to the AppData directory (the database goes to its own
+ * directory; see dbFile.ts), overwriting existing files.
  * Shows a confirmation dialog before proceeding.
  */
 export async function importFullBackup(): Promise<boolean> {

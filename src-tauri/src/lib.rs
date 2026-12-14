@@ -20,38 +20,91 @@ fn copy_file_to(source: String, destination: String) -> Result<(), String> {
         .map_err(|e| format!("Failed to copy file: {}", e))
 }
 
-/// Create a zip archive of the entire AppData directory.
-/// Includes: database, images, designs, stitch files, settings.
-/// Excludes: backups/ subdirectory.
+/// File name of the shop database. tauri-plugin-sql opens `sqlite:<name>`;
+/// must match `DB_FILENAME` in `src/lib/databaseAdapter.ts`.
+pub(crate) const DB_FILENAME: &str = "embroidery_shop.db";
+
+/// The database plus its SQLite WAL-mode companion files.
+const DB_FILES: [&str; 3] = [
+    "embroidery_shop.db",
+    "embroidery_shop.db-wal",
+    "embroidery_shop.db-shm",
+];
+
+/// Directory that holds the shop database.
+///
+/// tauri-plugin-sql resolves `sqlite:<name>` against `app_config_dir()`, not
+/// `app_data_dir()`. On Windows and macOS those are the same folder; on Linux
+/// they differ (`~/.config/<id>` vs `~/.local/share/<id>`). Anything that
+/// copies, backs up or replaces the database file must use this directory.
+pub(crate) fn database_dir(app: &tauri::AppHandle) -> Result<PathBuf, String> {
+    use tauri::Manager;
+    app.path()
+        .app_config_dir()
+        .map_err(|e| format!("Failed to get app config dir: {}", e))
+}
+
+fn app_data_dir(app: &tauri::AppHandle) -> Result<PathBuf, String> {
+    use tauri::Manager;
+    app.path()
+        .app_data_dir()
+        .map_err(|e| format!("Failed to get AppData dir: {}", e))
+}
+
+fn is_same_dir(a: &Path, b: &Path) -> bool {
+    if a == b {
+        return true;
+    }
+    match (fs::canonicalize(a), fs::canonicalize(b)) {
+        (Ok(ca), Ok(cb)) => ca == cb,
+        _ => false,
+    }
+}
+
+/// Create a zip archive of the entire AppData directory plus the database.
+/// Includes: database (+ WAL/SHM), images, designs, stitch files, settings.
+/// Excludes: backups/ and restore working directories.
 #[tauri::command]
 fn export_full_backup(app: tauri::AppHandle, destination: String) -> Result<(), String> {
-    use tauri::Manager;
-    let app_data = app
-        .path()
-        .app_data_dir()
-        .map_err(|e| format!("Failed to get AppData dir: {}", e))?;
+    let app_data = app_data_dir(&app)?;
+    let db_dir = database_dir(&app)?;
+    write_full_backup(&app_data, &db_dir, Path::new(&destination))
+}
+
+/// Archive layout: everything under `app_data` keeps its relative path, and
+/// the database files sit at the archive root. On Windows/macOS that is where
+/// they already are; on Linux they are added from `db_dir`. Archives are
+/// therefore the same on every platform.
+fn write_full_backup(app_data: &Path, db_dir: &Path, destination: &Path) -> Result<(), String> {
+    let separate_db_dir = !is_same_dir(app_data, db_dir);
 
     let dest_file =
-        fs::File::create(&destination).map_err(|e| format!("Failed to create zip file: {}", e))?;
-
+        fs::File::create(destination).map_err(|e| format!("Failed to create zip file: {}", e))?;
     let mut zip = zip::ZipWriter::new(dest_file);
     let options = zip::write::SimpleFileOptions::default()
         .compression_method(zip::CompressionMethod::Deflated);
 
-    // Walk the AppData directory recursively
-    for entry in walkdir::WalkDir::new(&app_data)
+    for entry in walkdir::WalkDir::new(app_data)
         .into_iter()
         .filter_map(|e| e.ok())
     {
         let path = entry.path();
         let relative = path
-            .strip_prefix(&app_data)
+            .strip_prefix(app_data)
             .map_err(|e| format!("Path error: {}", e))?;
-
         let relative_str = relative.to_string_lossy().replace('\\', "/");
 
-        // Skip the backups directory and empty root
-        if relative_str.starts_with("backups") || relative_str.is_empty() {
+        // Skip the empty root, the backups directory and restore working dirs.
+        if relative_str.is_empty()
+            || relative_str.starts_with("backups")
+            || relative_str.starts_with(".restore-staging")
+            || relative_str.starts_with(".pre-restore-")
+        {
+            continue;
+        }
+        // With a separate database directory, a database-named file in AppData
+        // is a stale copy the app never reads; the live one is added below.
+        if separate_db_dir && DB_FILES.contains(&relative_str.as_str()) {
             continue;
         }
 
@@ -59,25 +112,38 @@ fn export_full_backup(app: tauri::AppHandle, destination: String) -> Result<(), 
             zip.add_directory(&relative_str, options)
                 .map_err(|e| format!("Failed to add directory to zip: {}", e))?;
         } else {
-            zip.start_file(&relative_str, options)
-                .map_err(|e| format!("Failed to start file in zip: {}", e))?;
+            add_file_to_zip(&mut zip, &relative_str, path, options)?;
+        }
+    }
 
-            let mut file = fs::File::open(path)
-                .map_err(|e| format!("Failed to open {}: {}", relative_str, e))?;
-
-            let mut buffer = Vec::new();
-            file.read_to_end(&mut buffer)
-                .map_err(|e| format!("Failed to read {}: {}", relative_str, e))?;
-
-            zip.write_all(&buffer)
-                .map_err(|e| format!("Failed to write {}: {}", relative_str, e))?;
+    if separate_db_dir {
+        for name in DB_FILES {
+            let path = db_dir.join(name);
+            if path.is_file() {
+                add_file_to_zip(&mut zip, name, &path, options)?;
+            }
         }
     }
 
     zip.finish()
         .map_err(|e| format!("Failed to finalize zip: {}", e))?;
-
     Ok(())
+}
+
+fn add_file_to_zip(
+    zip: &mut zip::ZipWriter<fs::File>,
+    name: &str,
+    path: &Path,
+    options: zip::write::SimpleFileOptions,
+) -> Result<(), String> {
+    zip.start_file(name, options)
+        .map_err(|e| format!("Failed to start file in zip: {}", e))?;
+    let mut file = fs::File::open(path).map_err(|e| format!("Failed to open {}: {}", name, e))?;
+    let mut buffer = Vec::new();
+    file.read_to_end(&mut buffer)
+        .map_err(|e| format!("Failed to read {}: {}", name, e))?;
+    zip.write_all(&buffer)
+        .map_err(|e| format!("Failed to write {}: {}", name, e))
 }
 
 /// Extract a zip archive to the AppData directory, restoring a full backup.
@@ -93,18 +159,22 @@ fn export_full_backup(app: tauri::AppHandle, destination: String) -> Result<(), 
 ///   (corrupt zip, disk full) cannot leave a half-overwritten database. Staged
 ///   files are then moved into place with per-file atomic renames (same
 ///   filesystem), and every overwritten live file is first moved into a
-///   timestamped pre-restore snapshot under `backups/` for recovery.
+///   timestamped pre-restore snapshot for recovery.
 /// - **Rollback:** if the swap phase fails partway, already-applied changes are
 ///   rolled back from the pre-restore snapshot so live data is left intact.
+/// - **Database location:** the database files at the archive root are
+///   restored into the database directory (see `database_dir`). When the
+///   archive has a database, live WAL/SHM files it doesn't include are moved
+///   aside so SQLite can't replay a stale log onto the restored database.
 #[tauri::command]
 fn import_full_backup(app: tauri::AppHandle, source: String) -> Result<(), String> {
-    use tauri::Manager;
-    let app_data = app
-        .path()
-        .app_data_dir()
-        .map_err(|e| format!("Failed to get AppData dir: {}", e))?;
+    let app_data = app_data_dir(&app)?;
+    let db_dir = database_dir(&app)?;
+    restore_full_backup(&app_data, &db_dir, Path::new(&source))
+}
 
-    let file = fs::File::open(&source).map_err(|e| format!("Failed to open zip file: {}", e))?;
+fn restore_full_backup(app_data: &Path, db_dir: &Path, source: &Path) -> Result<(), String> {
+    let file = fs::File::open(source).map_err(|e| format!("Failed to open zip file: {}", e))?;
     let mut archive =
         zip::ZipArchive::new(file).map_err(|e| format!("Failed to read zip archive: {}", e))?;
 
@@ -112,38 +182,172 @@ fn import_full_backup(app: tauri::AppHandle, source: String) -> Result<(), Strin
     //    later renames stay on one filesystem (atomic, no EXDEV). Nothing live
     //    is touched during extraction, so an extract failure is fully recoverable.
     let staging = app_data.join(".restore-staging");
-    if staging.exists() {
-        fs::remove_dir_all(&staging).map_err(|e| format!("Failed to clear staging dir: {}", e))?;
-    }
-    fs::create_dir_all(&staging).map_err(|e| format!("Failed to create staging dir: {}", e))?;
-
+    fresh_dir(&staging)?;
     if let Err(e) = extract_archive_to(&mut archive, &staging) {
         let _ = fs::remove_dir_all(&staging);
         return Err(e);
     }
 
-    // 2. Timestamped pre-restore snapshot under backups/ (excluded from exports)
+    // 2. Move the database files out of the general staging area into one in
+    //    the database directory, so their final renames are same-filesystem too.
+    let separate_db_dir = !is_same_dir(app_data, db_dir);
+    let db_staging = if separate_db_dir {
+        db_dir.join(".restore-staging")
+    } else {
+        app_data.join(".restore-staging-db")
+    };
+    let has_db = staging.join(DB_FILENAME).is_file();
+    let cleanup = |db_staging: &Path| {
+        let _ = fs::remove_dir_all(&staging);
+        let _ = fs::remove_dir_all(db_staging);
+    };
+    let staged_db = (|| -> Result<(), String> {
+        fresh_dir(&db_staging)?;
+        for name in DB_FILES {
+            let src = staging.join(name);
+            if !src.is_file() {
+                continue;
+            }
+            if has_db {
+                move_file(&src, &db_staging.join(name))?;
+            } else {
+                // A WAL/SHM without its database is meaningless; never apply it.
+                fs::remove_file(&src)
+                    .map_err(|e| format!("Failed to discard stray {}: {}", name, e))?;
+            }
+        }
+        Ok(())
+    })();
+    if let Err(e) = staged_db {
+        cleanup(&db_staging);
+        return Err(e);
+    }
+
+    // 3. Timestamped pre-restore snapshot under backups/ (excluded from exports)
     //    to hold overwritten live files for recovery/rollback.
-    let backups_dir = app_data.join("backups");
-    fs::create_dir_all(&backups_dir).map_err(|e| format!("Failed to create backups dir: {}", e))?;
     let stamp = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
         .map(|d| d.as_millis())
         .unwrap_or(0);
-    let pre_restore = backups_dir.join(format!("pre-restore-{}", stamp));
-    fs::create_dir_all(&pre_restore)
-        .map_err(|e| format!("Failed to create pre-restore snapshot dir: {}", e))?;
+    let pre_restore = app_data
+        .join("backups")
+        .join(format!("pre-restore-{}", stamp));
+    let db_pre_restore = if separate_db_dir {
+        db_dir.join(format!(".pre-restore-{}", stamp))
+    } else {
+        pre_restore.clone()
+    };
+    if let Err(e) =
+        fs::create_dir_all(&pre_restore).and_then(|_| fs::create_dir_all(&db_pre_restore))
+    {
+        cleanup(&db_staging);
+        return Err(format!("Failed to create pre-restore snapshot dir: {}", e));
+    }
 
-    // 3. Swap staged files into place, snapshotting overwritten live files.
-    //    Rolls back on failure so live data is left as it was.
-    if let Err(e) = swap_staged_into_place(&staging, &app_data, &pre_restore) {
-        let _ = fs::remove_dir_all(&staging);
+    // 4. Swap the database first, then everything else. If the second swap
+    //    fails, the database swap is rolled back as well.
+    let db_applied = if has_db {
+        match swap_database_files(&db_staging, db_dir, &db_pre_restore) {
+            Ok(applied) => applied,
+            Err(e) => {
+                cleanup(&db_staging);
+                return Err(e);
+            }
+        }
+    } else {
+        AppliedSwap::default()
+    };
+    if let Err(e) = swap_staged_into_place(&staging, app_data, &pre_restore) {
+        db_applied.roll_back();
+        cleanup(&db_staging);
         return Err(e);
     }
 
-    // 4. Success: drop the staging dir. The pre-restore snapshot is retained.
-    let _ = fs::remove_dir_all(&staging);
+    // 5. Success: drop the staging dirs. Snapshots are retained (an empty
+    //    database snapshot dir is removed).
+    cleanup(&db_staging);
+    if separate_db_dir {
+        let _ = fs::remove_dir(&db_pre_restore);
+    }
     Ok(())
+}
+
+fn fresh_dir(dir: &Path) -> Result<(), String> {
+    if dir.exists() {
+        fs::remove_dir_all(dir).map_err(|e| format!("Failed to clear staging dir: {}", e))?;
+    }
+    fs::create_dir_all(dir).map_err(|e| format!("Failed to create staging dir: {}", e))
+}
+
+/// Rename, falling back to copy + delete when the directories are on
+/// different filesystems.
+fn move_file(src: &Path, dest: &Path) -> Result<(), String> {
+    if fs::rename(src, dest).is_ok() {
+        return Ok(());
+    }
+    fs::copy(src, dest).map_err(|e| format!("Failed to stage {}: {}", src.display(), e))?;
+    fs::remove_file(src).map_err(|e| format!("Failed to clean up {}: {}", src.display(), e))
+}
+
+/// Changes applied to live files, recorded so they can be undone.
+#[derive(Default)]
+struct AppliedSwap {
+    /// (live_path, snapshot_path) for live files moved aside.
+    overwritten: Vec<(PathBuf, PathBuf)>,
+    /// Live files that did not exist before.
+    created: Vec<PathBuf>,
+}
+
+impl AppliedSwap {
+    fn roll_back(&self) {
+        for live in self.created.iter().rev() {
+            let _ = fs::remove_file(live);
+        }
+        for (live, snapshot) in self.overwritten.iter().rev() {
+            let _ = fs::remove_file(live);
+            let _ = fs::rename(snapshot, live);
+        }
+    }
+}
+
+/// Put the staged database files in place. Every live database file is moved
+/// to `pre_restore` first, including WAL/SHM files the backup doesn't have, so
+/// a stale log is never replayed onto the restored database.
+fn swap_database_files(
+    db_staging: &Path,
+    db_dir: &Path,
+    pre_restore: &Path,
+) -> Result<AppliedSwap, String> {
+    let mut applied = AppliedSwap::default();
+    let result = (|| -> Result<(), String> {
+        fs::create_dir_all(db_dir).map_err(|e| format!("Failed to create database dir: {}", e))?;
+        for name in DB_FILES {
+            let live = db_dir.join(name);
+            let existed = live.exists();
+            if existed {
+                let snapshot = pre_restore.join(name);
+                fs::rename(&live, &snapshot)
+                    .map_err(|e| format!("Failed to snapshot {}: {}", name, e))?;
+                applied.overwritten.push((live.clone(), snapshot));
+            }
+            let staged = db_staging.join(name);
+            if staged.is_file() {
+                if !existed {
+                    applied.created.push(live.clone());
+                }
+                fs::rename(&staged, &live)
+                    .map_err(|e| format!("Failed to apply {}: {}", name, e))?;
+            }
+        }
+        Ok(())
+    })();
+    match result {
+        Ok(()) => Ok(applied),
+        Err(e) => {
+            applied.roll_back();
+            Err(format!("Restore failed and was rolled back: {}", e))
+        }
+    }
 }
 
 /// Entry name for error messages; zip 9 reports undecodable names as an error.
@@ -225,9 +429,7 @@ fn swap_staged_into_place(
     app_data: &Path,
     pre_restore: &Path,
 ) -> Result<(), String> {
-    // Records for rollback.
-    let mut overwritten: Vec<(PathBuf, PathBuf)> = Vec::new(); // (live_path, snapshot_path)
-    let mut created: Vec<PathBuf> = Vec::new(); // newly added live files
+    let mut applied = AppliedSwap::default();
 
     let apply = (|| -> Result<(), String> {
         for entry in walkdir::WalkDir::new(staging)
@@ -263,9 +465,9 @@ fn swap_staged_into_place(
                 }
                 fs::rename(&live, &snapshot)
                     .map_err(|e| format!("Failed to snapshot {}: {}", rel.display(), e))?;
-                overwritten.push((live.clone(), snapshot));
+                applied.overwritten.push((live.clone(), snapshot));
             } else {
-                created.push(live.clone());
+                applied.created.push(live.clone());
             }
 
             // Atomic on the same filesystem.
@@ -276,14 +478,7 @@ fn swap_staged_into_place(
     })();
 
     if let Err(e) = apply {
-        // Roll back: remove newly created files, then restore snapshots.
-        for live in created.iter().rev() {
-            let _ = fs::remove_file(live);
-        }
-        for (live, snapshot) in overwritten.iter().rev() {
-            let _ = fs::remove_file(live);
-            let _ = fs::rename(snapshot, live);
-        }
+        applied.roll_back();
         return Err(format!("Restore failed and was rolled back: {}", e));
     }
 
@@ -528,5 +723,191 @@ mod backup_restore_tests {
         // Invariant: on failure the live db is left as it was (rolled back or
         // never touched, depending on iteration order).
         assert_eq!(fs::read(app_data.join("db.sqlite")).unwrap(), b"OLD");
+    }
+
+    // ── Database location (issue #25) ──────────────────────────────────────
+
+    fn zip_names(path: &Path) -> Vec<String> {
+        let mut archive = open_archive(path);
+        (0..archive.len())
+            .map(|i| archive.by_index(i).unwrap().name().unwrap().into_owned())
+            .collect()
+    }
+
+    fn zip_read(path: &Path, name: &str) -> Vec<u8> {
+        let mut archive = open_archive(path);
+        let mut f = archive.by_name(name).unwrap();
+        let mut out = Vec::new();
+        f.read_to_end(&mut out).unwrap();
+        out
+    }
+
+    /// AppData and a separate database dir, as on Linux.
+    fn linux_layout(tag: &str) -> (PathBuf, PathBuf, PathBuf) {
+        let root = unique_temp_dir(tag);
+        let data = root.join("share/app");
+        let db = root.join("config/app");
+        fs::create_dir_all(data.join("images")).unwrap();
+        fs::create_dir_all(data.join("vault")).unwrap();
+        fs::create_dir_all(data.join("backups")).unwrap();
+        fs::create_dir_all(&db).unwrap();
+        (root, data, db)
+    }
+
+    #[test]
+    fn export_includes_database_from_separate_dir() {
+        let (root, data, db) = linux_layout("export_sep");
+        fs::write(data.join("images/logo.png"), b"PNG").unwrap();
+        fs::write(data.join("backups/old.db"), b"SKIP").unwrap();
+        // A stale copy in AppData must not shadow the live database.
+        fs::write(data.join(DB_FILENAME), b"STALE").unwrap();
+        fs::write(db.join(DB_FILENAME), b"LIVE").unwrap();
+        fs::write(db.join("embroidery_shop.db-wal"), b"WAL").unwrap();
+
+        let zip_path = root.join("backup.zip");
+        write_full_backup(&data, &db, &zip_path).unwrap();
+
+        let names = zip_names(&zip_path);
+        assert_eq!(names.iter().filter(|n| *n == DB_FILENAME).count(), 1);
+        assert_eq!(zip_read(&zip_path, DB_FILENAME), b"LIVE");
+        assert_eq!(zip_read(&zip_path, "embroidery_shop.db-wal"), b"WAL");
+        assert_eq!(zip_read(&zip_path, "images/logo.png"), b"PNG");
+        assert!(!names.iter().any(|n| n.starts_with("backups")), "{names:?}");
+    }
+
+    #[test]
+    fn export_same_dir_layout_is_unchanged() {
+        let root = unique_temp_dir("export_same");
+        let data = root.join("app");
+        fs::create_dir_all(data.join("images")).unwrap();
+        fs::write(data.join(DB_FILENAME), b"LIVE").unwrap();
+        fs::write(data.join("images/logo.png"), b"PNG").unwrap();
+
+        let zip_path = root.join("backup.zip");
+        write_full_backup(&data, &data, &zip_path).unwrap();
+
+        let names = zip_names(&zip_path);
+        assert_eq!(names.iter().filter(|n| *n == DB_FILENAME).count(), 1);
+        assert_eq!(zip_read(&zip_path, DB_FILENAME), b"LIVE");
+        assert_eq!(zip_read(&zip_path, "images/logo.png"), b"PNG");
+    }
+
+    #[test]
+    fn backup_round_trips_database_with_separate_dirs() {
+        let (root, data, db) = linux_layout("roundtrip_src");
+        fs::write(data.join("images/logo.png"), b"PNG").unwrap();
+        fs::write(db.join(DB_FILENAME), b"SHOP-DATA").unwrap();
+        let zip_path = root.join("backup.zip");
+        write_full_backup(&data, &db, &zip_path).unwrap();
+
+        // Restore on a fresh machine.
+        let (_r2, data2, db2) = linux_layout("roundtrip_dst");
+        restore_full_backup(&data2, &db2, &zip_path).unwrap();
+
+        assert_eq!(fs::read(db2.join(DB_FILENAME)).unwrap(), b"SHOP-DATA");
+        assert_eq!(fs::read(data2.join("images/logo.png")).unwrap(), b"PNG");
+        assert!(
+            !data2.join(DB_FILENAME).exists(),
+            "DB must not land in AppData"
+        );
+        assert!(!data2.join(".restore-staging").exists());
+        assert!(!db2.join(".restore-staging").exists());
+    }
+
+    #[test]
+    fn restore_routes_db_and_moves_stale_wal_aside() {
+        let (root, data, db) = linux_layout("restore_route");
+        fs::write(db.join(DB_FILENAME), b"OLD").unwrap();
+        fs::write(db.join("embroidery_shop.db-wal"), b"STALE-WAL").unwrap();
+        fs::write(db.join("embroidery_shop.db-shm"), b"STALE-SHM").unwrap();
+        // Archive as written by Windows/macOS (or this fix): DB at the root, no WAL.
+        let zip_path = root.join("win.zip");
+        build_zip(
+            &zip_path,
+            &[(DB_FILENAME, b"NEW"), ("images/logo.png", b"PNG")],
+        );
+
+        restore_full_backup(&data, &db, &zip_path).unwrap();
+
+        assert_eq!(fs::read(db.join(DB_FILENAME)).unwrap(), b"NEW");
+        assert!(
+            !db.join("embroidery_shop.db-wal").exists(),
+            "stale WAL must not be replayed"
+        );
+        assert!(!db.join("embroidery_shop.db-shm").exists());
+        assert_eq!(fs::read(data.join("images/logo.png")).unwrap(), b"PNG");
+        // The old database and its WAL are kept in the snapshot.
+        let snap = fs::read_dir(&db)
+            .unwrap()
+            .filter_map(|e| e.ok())
+            .find(|e| e.file_name().to_string_lossy().starts_with(".pre-restore-"))
+            .expect("database snapshot dir")
+            .path();
+        assert_eq!(fs::read(snap.join(DB_FILENAME)).unwrap(), b"OLD");
+        assert_eq!(
+            fs::read(snap.join("embroidery_shop.db-wal")).unwrap(),
+            b"STALE-WAL"
+        );
+    }
+
+    #[test]
+    fn restore_without_database_leaves_live_database_alone() {
+        // Archives made by 1.1.3 and earlier on Linux have no database.
+        let (root, data, db) = linux_layout("restore_nodb");
+        fs::write(db.join(DB_FILENAME), b"LIVE").unwrap();
+        fs::write(db.join("embroidery_shop.db-wal"), b"WAL").unwrap();
+        let zip_path = root.join("old-linux.zip");
+        build_zip(
+            &zip_path,
+            &[
+                ("images/logo.png", b"PNG"),
+                ("embroidery_shop.db-shm", b"STRAY"),
+            ],
+        );
+
+        restore_full_backup(&data, &db, &zip_path).unwrap();
+
+        assert_eq!(fs::read(db.join(DB_FILENAME)).unwrap(), b"LIVE");
+        assert_eq!(fs::read(db.join("embroidery_shop.db-wal")).unwrap(), b"WAL");
+        assert!(!db.join("embroidery_shop.db-shm").exists());
+        assert!(!data.join("embroidery_shop.db-shm").exists());
+        assert_eq!(fs::read(data.join("images/logo.png")).unwrap(), b"PNG");
+    }
+
+    #[test]
+    fn restore_same_dir_replaces_db_and_drops_stale_wal() {
+        let root = unique_temp_dir("restore_same");
+        let data = root.join("app");
+        fs::create_dir_all(&data).unwrap();
+        fs::write(data.join(DB_FILENAME), b"OLD").unwrap();
+        fs::write(data.join("embroidery_shop.db-wal"), b"STALE").unwrap();
+        let zip_path = root.join("b.zip");
+        build_zip(&zip_path, &[(DB_FILENAME, b"NEW")]);
+
+        restore_full_backup(&data, &data, &zip_path).unwrap();
+
+        assert_eq!(fs::read(data.join(DB_FILENAME)).unwrap(), b"NEW");
+        assert!(!data.join("embroidery_shop.db-wal").exists());
+        assert!(!data.join(".restore-staging-db").exists());
+    }
+
+    #[test]
+    fn failed_restore_rolls_back_the_database_too() {
+        let (root, data, db) = linux_layout("restore_rollback");
+        fs::write(db.join(DB_FILENAME), b"OLD").unwrap();
+        fs::write(db.join("embroidery_shop.db-wal"), b"WAL").unwrap();
+        // Live "blocker" is a file, so the archive's "blocker/" dir can't be
+        // created and the AppData swap fails after the database swap.
+        fs::write(data.join("blocker"), b"x").unwrap();
+        let zip_path = root.join("b.zip");
+        build_zip(
+            &zip_path,
+            &[(DB_FILENAME, b"NEW"), ("blocker/child.txt", b"C")],
+        );
+
+        assert!(restore_full_backup(&data, &db, &zip_path).is_err());
+
+        assert_eq!(fs::read(db.join(DB_FILENAME)).unwrap(), b"OLD");
+        assert_eq!(fs::read(db.join("embroidery_shop.db-wal")).unwrap(), b"WAL");
     }
 }

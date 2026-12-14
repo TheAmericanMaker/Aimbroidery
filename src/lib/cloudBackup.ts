@@ -1,7 +1,6 @@
 import { query, execute, closeDatabase, initDatabase } from "./database";
 import { settingsRepo } from "./repositories";
 import { credentialVault } from "./credentialVault";
-import { appDataDir, join } from "@tauri-apps/api/path";
 
 // ---------------------------------------------------------------------------
 // Types
@@ -88,8 +87,8 @@ export async function getLastCloudBackupTime(): Promise<string | null> {
 // ---------------------------------------------------------------------------
 
 // Use shared constant to prevent filename drift (fixes D6.3)
-import { DB_FILENAME } from "./databaseAdapter";
-const DB_FILE = DB_FILENAME;
+// The database lives in the app config dir, which on Linux is not AppData.
+import { getDatabaseFilePath } from "./dbFile";
 
 /** Upload an encrypted backup to cloud storage. */
 export async function uploadCloudBackup(): Promise<CloudBackupResult> {
@@ -100,8 +99,7 @@ export async function uploadCloudBackup(): Promise<CloudBackupResult> {
 
   try {
     const { invoke } = await import("@tauri-apps/api/core");
-    const base = await appDataDir();
-    const dbPath = await join(base, DB_FILE);
+    const dbPath = await getDatabaseFilePath();
 
     const result = await invoke<CloudBackupResult>("cloud_backup_upload", {
       config,
@@ -161,8 +159,7 @@ export async function restoreCloudBackup(objectKey: string): Promise<CloudBackup
 
   try {
     const { invoke } = await import("@tauri-apps/api/core");
-    const base = await appDataDir();
-    const restorePath = await join(base, DB_FILE);
+    const restorePath = await getDatabaseFilePath();
 
     // Close the active database connection BEFORE overwriting the file
     await closeDatabase();

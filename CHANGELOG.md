@@ -2,6 +2,16 @@
 
 ## [Unreleased]
 
+### Fixed
+- **Linux: backups now include the shop database (#25).** On Linux the database lives in `~/.config/com.huginnindustries.bobbinboss/`, but every backup path looked in `~/.local/share/…`. As a result:
+  - **Full backup** zips contained images, designs and settings but **no database**, and restoring one put any database it contained where the app never reads it.
+  - **Back Up Now / automatic backups** and **Export Database** failed.
+  - **Cloud backup** upload failed, and cloud restore wrote to the wrong place.
+  - The **customer portal** couldn't open the database.
+
+  All of these now use the database's real location. Full backups have the same layout on every platform, and old backups still restore. **Linux users: make a fresh full backup after updating.** Windows and macOS were not affected.
+- Restoring a backup that contains the database now moves aside any leftover SQLite WAL/SHM files from the current database, so SQLite can't replay a stale log onto the restored data. They are kept in the pre-restore snapshot.
+
 ## [1.1.3] - 2026-12-12
 
 ### Security
