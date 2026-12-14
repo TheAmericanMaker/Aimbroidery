@@ -92,7 +92,7 @@ The rebuild after `cargo clean` takes several minutes since all crates recompile
 
 ### App opens but shows no data / empty state
 
-The SQLite database is stored in AppData, separate from the build. It should persist across recompiles. If data appears missing, it may be a race condition in the DB initialization — check the browser dev console (right-click in the app window → Inspect → Console) for errors.
+The SQLite database is stored in the OS app config folder (the same as AppData on Windows and macOS; `~/.config/…` on Linux), separate from the build. It should persist across recompiles. If data appears missing, it may be a race condition in the DB initialization — check the browser dev console (right-click in the app window → Inspect → Console) for errors.
 
 Database location:
 
@@ -134,7 +134,9 @@ First builds compile 456+ Rust crates and take several minutes. This is normal. 
 The app uses SQLite via `@tauri-apps/plugin-sql`. The database file lives in the OS app data directory, not in the project folder.
 
 **Windows:** `C:\Users\<username>\AppData\Roaming\com.huginnindustries.bobbinboss\`
+
 **macOS:** `~/Library/Application Support/com.huginnindustries.bobbinboss/`
+
 **Linux:** two folders. tauri-plugin-sql opens the database relative to the app *config* dir, and everything else uses the app *data* dir:
 - `~/.config/com.huginnindustries.bobbinboss/`: `embroidery_shop.db` and its `-wal`/`-shm` files
 - `~/.local/share/com.huginnindustries.bobbinboss/`: everything below except the database
