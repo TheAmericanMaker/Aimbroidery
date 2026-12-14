@@ -421,7 +421,7 @@ Huginn Industries may charge for hosted services, official support and distribut
 - **Auto-backup** — Configurable daily/weekly backups to AppData, keeps latest 10
 - **Hash-based dedup** — SHA-256 prevents duplicate file storage
 - **Soft delete** — Removing files marks them inactive; nothing is permanently deleted
-- **Portable** — The entire AppData folder can be copied to a new machine
+- **Portable** — Use Settings → Full Backup to move everything to a new machine (on Linux the database and the rest of the app data live in different folders; see DEV-GUIDE.md)
 
 ---
 

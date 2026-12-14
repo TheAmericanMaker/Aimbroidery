@@ -44,7 +44,7 @@ pub(crate) fn database_dir(app: &tauri::AppHandle) -> Result<PathBuf, String> {
         .map_err(|e| format!("Failed to get app config dir: {}", e))
 }
 
-fn app_data_dir(app: &tauri::AppHandle) -> Result<PathBuf, String> {
+pub(crate) fn app_data_dir(app: &tauri::AppHandle) -> Result<PathBuf, String> {
     use tauri::Manager;
     app.path()
         .app_data_dir()
@@ -223,8 +223,10 @@ fn restore_full_backup(app_data: &Path, db_dir: &Path, source: &Path) -> Result<
         return Err(e);
     }
 
-    // 3. Timestamped pre-restore snapshot under backups/ (excluded from exports)
-    //    to hold overwritten live files for recovery/rollback.
+    // 3. Timestamped pre-restore snapshots to hold overwritten live files for
+    //    recovery/rollback: AppData/backups/pre-restore-<ts> (excluded from
+    //    exports) and, when the database has its own directory (Linux),
+    //    <database dir>/.pre-restore-<ts> so its renames stay same-filesystem.
     let stamp = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
         .map(|d| d.as_millis())
@@ -237,10 +239,17 @@ fn restore_full_backup(app_data: &Path, db_dir: &Path, source: &Path) -> Result<
     } else {
         pre_restore.clone()
     };
+    // On failure, also drop snapshot dirs left empty after rollback.
+    // `remove_dir` refuses non-empty dirs, so anything not restored is kept.
+    let cleanup_failed = |db_staging: &Path| {
+        cleanup(db_staging);
+        let _ = fs::remove_dir(&db_pre_restore);
+        let _ = fs::remove_dir(&pre_restore);
+    };
     if let Err(e) =
         fs::create_dir_all(&pre_restore).and_then(|_| fs::create_dir_all(&db_pre_restore))
     {
-        cleanup(&db_staging);
+        cleanup_failed(&db_staging);
         return Err(format!("Failed to create pre-restore snapshot dir: {}", e));
     }
 
@@ -250,7 +259,7 @@ fn restore_full_backup(app_data: &Path, db_dir: &Path, source: &Path) -> Result<
         match swap_database_files(&db_staging, db_dir, &db_pre_restore) {
             Ok(applied) => applied,
             Err(e) => {
-                cleanup(&db_staging);
+                cleanup_failed(&db_staging);
                 return Err(e);
             }
         }
@@ -259,7 +268,7 @@ fn restore_full_backup(app_data: &Path, db_dir: &Path, source: &Path) -> Result<
     };
     if let Err(e) = swap_staged_into_place(&staging, app_data, &pre_restore) {
         db_applied.roll_back();
-        cleanup(&db_staging);
+        cleanup_failed(&db_staging);
         return Err(e);
     }
 
@@ -909,5 +918,13 @@ mod backup_restore_tests {
 
         assert_eq!(fs::read(db.join(DB_FILENAME)).unwrap(), b"OLD");
         assert_eq!(fs::read(db.join("embroidery_shop.db-wal")).unwrap(), b"WAL");
+        // Rolled-back snapshot dirs are empty and removed.
+        let leftovers: Vec<_> = fs::read_dir(&db)
+            .unwrap()
+            .filter_map(|e| e.ok())
+            .map(|e| e.file_name().to_string_lossy().into_owned())
+            .filter(|n| n.starts_with('.'))
+            .collect();
+        assert!(leftovers.is_empty(), "{leftovers:?}");
     }
 }

@@ -10,6 +10,8 @@
   - The **customer portal** couldn't open the database.
 
   All of these now use the database's real location. Full backups have the same layout on every platform, and old backups still restore. **Linux users: make a fresh full backup after updating.** Windows and macOS were not affected.
+
+  Older Linux full backups normally have no database, and restoring one leaves your current database alone. The exception is a Linux backup taken after a cloud restore, or after restoring a Windows/macOS backup: it may contain an outdated database, and restoring it now replaces the current one. On Linux, the replaced database is kept in `~/.config/com.huginnindustries.bobbinboss/.pre-restore-<timestamp>/`.
 - Restoring a backup that contains the database now moves aside any leftover SQLite WAL/SHM files from the current database, so SQLite can't replay a stale log onto the restored data. They are kept in the pre-restore snapshot.
 
 ## [1.1.3] - 2026-12-12

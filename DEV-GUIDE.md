@@ -94,10 +94,12 @@ The rebuild after `cargo clean` takes several minutes since all crates recompile
 
 The SQLite database is stored in AppData, separate from the build. It should persist across recompiles. If data appears missing, it may be a race condition in the DB initialization — check the browser dev console (right-click in the app window → Inspect → Console) for errors.
 
-Database location on Windows:
+Database location:
 
 ```
-C:\Users\<username>\AppData\Roaming\com.huginnindustries.bobbinboss\embroidery_shop.db
+Windows: C:\Users\<username>\AppData\Roaming\com.huginnindustries.bobbinboss\embroidery_shop.db
+macOS:   ~/Library/Application Support/com.huginnindustries.bobbinboss/embroidery_shop.db
+Linux:   ~/.config/com.huginnindustries.bobbinboss/embroidery_shop.db
 ```
 
 ### Build is slow
@@ -132,6 +134,12 @@ First builds compile 456+ Rust crates and take several minutes. This is normal. 
 The app uses SQLite via `@tauri-apps/plugin-sql`. The database file lives in the OS app data directory, not in the project folder.
 
 **Windows:** `C:\Users\<username>\AppData\Roaming\com.huginnindustries.bobbinboss\`
+**macOS:** `~/Library/Application Support/com.huginnindustries.bobbinboss/`
+**Linux:** two folders. tauri-plugin-sql opens the database relative to the app *config* dir, and everything else uses the app *data* dir:
+- `~/.config/com.huginnindustries.bobbinboss/`: `embroidery_shop.db` and its `-wal`/`-shm` files
+- `~/.local/share/com.huginnindustries.bobbinboss/`: everything below except the database
+
+Code that copies or replaces the database must use `database_dir()` (Rust) or `getDatabaseFilePath()` (TypeScript), never the app data dir.
 
 Files stored there:
 - `embroidery_shop.db` — the main database
@@ -274,6 +282,8 @@ The encryption key is stored separately from the database at:
 
 ```
 Windows: C:\Users\<username>\AppData\Roaming\com.huginnindustries.bobbinboss\vault\vault.key
+macOS:   ~/Library/Application Support/com.huginnindustries.bobbinboss/vault/vault.key
+Linux:   ~/.local/share/com.huginnindustries.bobbinboss/vault/vault.key
 ```
 
 The key is generated automatically on first run. Encrypted values in the database are prefixed with `enc:v1:` so they're easy to identify. Any existing plaintext credentials are auto-migrated to encrypted form on app startup.

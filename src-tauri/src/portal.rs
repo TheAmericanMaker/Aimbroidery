@@ -27,7 +27,6 @@ use serde::Deserialize;
 use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
 use std::net::SocketAddr;
-use std::path::Path as FsPath;
 use std::sync::Arc;
 use tokio::sync::{oneshot, Mutex};
 use tower_http::cors::{AllowOrigin, CorsLayer};
@@ -40,6 +39,9 @@ use tower_http::cors::{AllowOrigin, CorsLayer};
 pub struct PortalState {
     /// Path to the SQLite database file
     pub db_path: String,
+    /// App data dir: logo and other image paths in settings are relative to it.
+    /// Not the database's directory, which differs on Linux.
+    pub assets_dir: std::path::PathBuf,
     /// Branding shown on customer-facing portal pages
     pub branding: PortalBranding,
 }
@@ -1018,10 +1020,7 @@ async fn portal_logo_handler(
         return Err(StatusCode::FORBIDDEN);
     }
 
-    let app_data_dir = FsPath::new(&state.db_path)
-        .parent()
-        .ok_or(StatusCode::NOT_FOUND)?;
-    let full_path = app_data_dir.join(&normalized);
+    let full_path = state.assets_dir.join(&normalized);
     let bytes = tokio::fs::read(&full_path)
         .await
         .map_err(|_| StatusCode::NOT_FOUND)?;
@@ -1135,7 +1134,12 @@ pub async fn portal_start(
         .to_string();
 
     let branding = load_portal_branding(&db_path, &shop_name);
-    let state = Arc::new(PortalState { db_path, branding });
+    let assets_dir = crate::app_data_dir(&app)?;
+    let state = Arc::new(PortalState {
+        db_path,
+        assets_dir,
+        branding,
+    });
     let limiters = PortalLimiters::default();
     let router = build_router(state, limiters);
 
