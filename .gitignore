@@ -20,6 +20,9 @@ dist-ssr
 # Rust build artifacts
 src-tauri/target
 
+# Release source extracted by tools/upgrade-fixtures (regenerated on demand)
+.upgrade-fixture-cache/
+
 # Database files
 *.db
 *.db-journal

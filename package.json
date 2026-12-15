@@ -18,7 +18,9 @@
     "notices:generate": "python3 tools/generate-third-party-notices.py",
     "notices:check": "python3 tools/generate-third-party-notices.py --check",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "fixtures:upgrade": "vitest run --config tools/upgrade-fixtures/vitest.config.ts",
+    "fixtures:upgrade:check": "vitest run --config tools/upgrade-fixtures/vitest.config.ts --mode check"
   },
   "dependencies": {
     "@dnd-kit/core": "^6.3.1",
