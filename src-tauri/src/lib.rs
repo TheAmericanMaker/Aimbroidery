@@ -192,13 +192,20 @@ fn add_file_to_zip(
 ///   archive has a database, live WAL/SHM files it doesn't include are moved
 ///   aside so SQLite can't replay a stale log onto the restored database.
 #[tauri::command]
-fn import_full_backup(app: tauri::AppHandle, source: String) -> Result<(), String> {
+fn import_full_backup(
+    app: tauri::AppHandle,
+    source: String,
+) -> Result<backup_security::RestoreReport, String> {
     let app_data = app_data_dir(&app)?;
     let db_dir = database_dir(&app)?;
     restore_full_backup(&app_data, &db_dir, Path::new(&source))
 }
 
-fn restore_full_backup(app_data: &Path, db_dir: &Path, source: &Path) -> Result<(), String> {
+fn restore_full_backup(
+    app_data: &Path,
+    db_dir: &Path,
+    source: &Path,
+) -> Result<backup_security::RestoreReport, String> {
     let file = fs::File::open(source).map_err(|e| format!("Failed to open zip file: {}", e))?;
     let mut archive =
         zip::ZipArchive::new(file).map_err(|e| format!("Failed to read zip archive: {}", e))?;
@@ -247,6 +254,17 @@ fn restore_full_backup(app_data: &Path, db_dir: &Path, source: &Path) -> Result<
         cleanup(&db_staging);
         return Err(e);
     }
+
+    // 2b. Credential vault key: new backups have none; an older backup's key
+    //     is applied only when it belongs with the restored data. Decided
+    //     before anything live changes (see `decide_vault_key`).
+    let vault_key = match backup_security::decide_vault_key(&staging, app_data, has_db) {
+        Ok(outcome) => outcome,
+        Err(e) => {
+            cleanup(&db_staging);
+            return Err(e);
+        }
+    };
 
     // 3. Timestamped pre-restore snapshots to hold overwritten live files for
     //    recovery/rollback: AppData/backups/pre-restore-<ts> (excluded from
@@ -303,7 +321,9 @@ fn restore_full_backup(app_data: &Path, db_dir: &Path, source: &Path) -> Result<
     if separate_db_dir {
         let _ = fs::remove_dir(&db_pre_restore);
     }
-    Ok(())
+    Ok(backup_security::finish_restore(
+        app_data, db_dir, &DB_FILES, has_db, vault_key,
+    ))
 }
 
 fn fresh_dir(dir: &Path) -> Result<(), String> {

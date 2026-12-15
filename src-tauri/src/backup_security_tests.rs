@@ -200,3 +200,241 @@ fn export_zip_is_private_to_the_user() {
     write_full_backup(&data, &db, &zip_path).unwrap();
     assert_eq!(mode(&zip_path), 0o600);
 }
+
+// ── Restore: vault key and credentials ──────────────────────────────────────
+
+use crate::backup_security::VaultKeyOutcome;
+
+fn write_key(data: &Path, key: &[u8]) {
+    fs::create_dir_all(data.join("vault")).unwrap();
+    fs::write(data.join("vault/vault.key"), key).unwrap();
+}
+
+fn db_bytes(rows: &[(&str, &str)]) -> Vec<u8> {
+    let dir = temp_root("db_bytes");
+    let path = dir.join("x.db");
+    make_db(&path, rows);
+    // Fold the WAL into the main file so the bytes stand alone.
+    rusqlite::Connection::open(&path)
+        .unwrap()
+        .execute_batch("PRAGMA wal_checkpoint(TRUNCATE); PRAGMA journal_mode=DELETE;")
+        .unwrap();
+    fs::read(&path).unwrap()
+}
+
+/// The single `backups/pre-restore-*` snapshot dir under AppData.
+fn pre_restore_dir(data: &Path) -> PathBuf {
+    fs::read_dir(data.join("backups"))
+        .unwrap()
+        .filter_map(|e| e.ok())
+        .find(|e| e.file_name().to_string_lossy().starts_with("pre-restore-"))
+        .expect("pre-restore snapshot dir")
+        .path()
+}
+
+#[test]
+fn restore_keeps_the_matching_local_key_and_needs_no_reentry() {
+    // Same machine: back up, then restore its own backup.
+    let (root, data, db) = layout("restore_same_key");
+    write_key(&data, &KEY_A);
+    make_db(
+        &db.join(DB_FILENAME),
+        &[("smtp_password", CIPHERTEXT_UNDER_KEY_A), ("shop_name", "Synthetic")],
+    );
+    let zip_path = root.join("backup.zip");
+    write_full_backup(&data, &db, &zip_path).unwrap();
+
+    let report = restore_full_backup(&data, &db, &zip_path).unwrap();
+
+    assert_eq!(fs::read(data.join("vault/vault.key")).unwrap(), KEY_A);
+    assert!(report.database_restored);
+    assert_eq!(report.vault_key, VaultKeyOutcome::KeptLocal);
+    assert!(report.credentials_checked);
+    assert!(report.credentials_needing_reentry.is_empty(), "{report:?}");
+    assert_eq!(
+        read_setting(&db.join(DB_FILENAME), "smtp_password").as_deref(),
+        Some(CIPHERTEXT_UNDER_KEY_A)
+    );
+}
+
+#[test]
+fn restore_on_another_machine_reports_reentry_and_keeps_that_machines_key() {
+    let (root, data, db) = layout("restore_foreign");
+    write_key(&data, &KEY_B);
+    make_db(&db.join(DB_FILENAME), &[("shop_name", "Old Local")]);
+    let zip_path = root.join("backup.zip");
+    let backup_db = db_bytes(&[
+        ("smtp_password", CIPHERTEXT_UNDER_KEY_A),
+        ("shop_name", "Synthetic Stitches"),
+    ]);
+    build_zip(&zip_path, &[(DB_FILENAME, &backup_db), ("images/logo.png", b"PNG")]);
+
+    let report = restore_full_backup(&data, &db, &zip_path).unwrap();
+
+    // This machine's key is untouched; nothing is deleted.
+    assert_eq!(fs::read(data.join("vault/vault.key")).unwrap(), KEY_B);
+    assert_eq!(report.vault_key, VaultKeyOutcome::KeptLocal);
+    assert!(report.credentials_checked);
+    assert_eq!(report.credentials_needing_reentry, vec!["smtp_password".to_string()]);
+    // The restored data is applied; the unreadable value is left as-is.
+    let live = db.join(DB_FILENAME);
+    assert_eq!(read_setting(&live, "shop_name").as_deref(), Some("Synthetic Stitches"));
+    assert_eq!(
+        read_setting(&live, "smtp_password").as_deref(),
+        Some(CIPHERTEXT_UNDER_KEY_A)
+    );
+}
+
+#[test]
+fn legacy_backup_key_is_applied_together_with_its_database() {
+    let (root, data, db) = layout("restore_legacy_key");
+    write_key(&data, &KEY_B);
+    make_db(&db.join(DB_FILENAME), &[("shop_name", "Old Local")]);
+    let zip_path = root.join("legacy.zip");
+    let backup_db = db_bytes(&[("smtp_password", CIPHERTEXT_UNDER_KEY_A)]);
+    build_zip(
+        &zip_path,
+        &[(DB_FILENAME, &backup_db), ("vault/vault.key", &KEY_A)],
+    );
+
+    let report = restore_full_backup(&data, &db, &zip_path).unwrap();
+
+    assert_eq!(fs::read(data.join("vault/vault.key")).unwrap(), KEY_A);
+    assert_eq!(report.vault_key, VaultKeyOutcome::RestoredFromBackup);
+    assert!(report.credentials_needing_reentry.is_empty(), "{report:?}");
+    // The replaced key is kept with the replaced database for recovery.
+    assert_eq!(
+        fs::read(pre_restore_dir(&data).join("vault/vault.key")).unwrap(),
+        KEY_B
+    );
+}
+
+#[test]
+fn legacy_backup_key_without_a_database_does_not_replace_the_local_key() {
+    // e.g. an old Linux backup (issue #25): key and images, no database.
+    let (root, data, db) = layout("restore_legacy_nodb");
+    write_key(&data, &KEY_A);
+    make_db(&db.join(DB_FILENAME), &[("smtp_password", CIPHERTEXT_UNDER_KEY_A)]);
+    let zip_path = root.join("legacy-linux.zip");
+    build_zip(
+        &zip_path,
+        &[("vault/vault.key", &KEY_B), ("images/logo.png", b"PNG")],
+    );
+
+    let report = restore_full_backup(&data, &db, &zip_path).unwrap();
+
+    assert_eq!(fs::read(data.join("vault/vault.key")).unwrap(), KEY_A);
+    assert!(!report.database_restored);
+    assert_eq!(report.vault_key, VaultKeyOutcome::IgnoredBackupKey);
+    // Neither the database nor the key changed, so the live database is not
+    // even opened (no -wal/-shm appear next to it).
+    assert!(!report.credentials_checked);
+    assert!(report.credentials_needing_reentry.is_empty(), "{report:?}");
+    assert!(!db.join("embroidery_shop.db-shm").exists());
+    assert!(!db.join("embroidery_shop.db-wal").exists());
+    assert_eq!(
+        read_setting(&db.join(DB_FILENAME), "smtp_password").as_deref(),
+        Some(CIPHERTEXT_UNDER_KEY_A)
+    );
+    assert_eq!(fs::read(data.join("images/logo.png")).unwrap(), b"PNG");
+}
+
+#[test]
+fn legacy_backup_key_is_installed_when_this_machine_has_none() {
+    let (root, data, db) = layout("restore_legacy_fresh");
+    let zip_path = root.join("legacy.zip");
+    let backup_db = db_bytes(&[("smtp_password", CIPHERTEXT_UNDER_KEY_A)]);
+    build_zip(
+        &zip_path,
+        &[(DB_FILENAME, &backup_db), ("vault/vault.key", &KEY_A)],
+    );
+
+    let report = restore_full_backup(&data, &db, &zip_path).unwrap();
+
+    assert_eq!(fs::read(data.join("vault/vault.key")).unwrap(), KEY_A);
+    assert_eq!(report.vault_key, VaultKeyOutcome::RestoredFromBackup);
+    assert!(report.credentials_needing_reentry.is_empty(), "{report:?}");
+}
+
+#[test]
+fn legacy_backup_with_the_same_key_keeps_the_local_key_in_place() {
+    let (root, data, db) = layout("restore_legacy_same");
+    write_key(&data, &KEY_A);
+    make_db(&db.join(DB_FILENAME), &[]);
+    let zip_path = root.join("legacy.zip");
+    let backup_db = db_bytes(&[("smtp_password", CIPHERTEXT_UNDER_KEY_A)]);
+    build_zip(
+        &zip_path,
+        &[(DB_FILENAME, &backup_db), ("vault/vault.key", &KEY_A)],
+    );
+
+    let report = restore_full_backup(&data, &db, &zip_path).unwrap();
+
+    assert_eq!(report.vault_key, VaultKeyOutcome::KeptLocal);
+    assert!(report.credentials_needing_reentry.is_empty(), "{report:?}");
+    assert!(!pre_restore_dir(&data).join("vault/vault.key").exists());
+}
+
+#[test]
+fn restore_without_any_key_reports_every_encrypted_credential() {
+    let (root, data, db) = layout("restore_no_key");
+    let zip_path = root.join("backup.zip");
+    let backup_db = db_bytes(&[
+        ("smtp_password", CIPHERTEXT_UNDER_KEY_A),
+        ("imap_password", CIPHERTEXT_UNDER_KEY_A),
+        ("shop_name", "Synthetic"),
+        ("empty_secret", ""),
+    ]);
+    build_zip(&zip_path, &[(DB_FILENAME, &backup_db)]);
+
+    let report = restore_full_backup(&data, &db, &zip_path).unwrap();
+
+    assert_eq!(report.vault_key, VaultKeyOutcome::None);
+    assert_eq!(
+        report.credentials_needing_reentry,
+        vec!["imap_password".to_string(), "smtp_password".to_string()]
+    );
+    assert!(!data.join("vault/vault.key").exists());
+}
+
+#[test]
+fn restore_without_a_database_anywhere_skips_the_credential_check() {
+    let (root, data, db) = layout("restore_no_db");
+    let zip_path = root.join("images-only.zip");
+    build_zip(&zip_path, &[("images/logo.png", b"PNG")]);
+
+    let report = restore_full_backup(&data, &db, &zip_path).unwrap();
+
+    assert!(!report.database_restored);
+    assert!(!report.credentials_checked);
+    assert!(report.credentials_needing_reentry.is_empty());
+}
+
+#[cfg(unix)]
+#[test]
+fn restore_leaves_key_and_database_owner_only() {
+    use std::os::unix::fs::PermissionsExt;
+    let (root, data, db) = layout("restore_modes");
+    let zip_path = root.join("legacy.zip");
+    let backup_db = db_bytes(&[("smtp_password", CIPHERTEXT_UNDER_KEY_A)]);
+    build_zip(
+        &zip_path,
+        &[(DB_FILENAME, &backup_db), ("vault/vault.key", &KEY_A)],
+    );
+
+    restore_full_backup(&data, &db, &zip_path).unwrap();
+
+    assert_eq!(mode(&data.join("vault/vault.key")), 0o600);
+    assert_eq!(mode(&data.join("vault")), 0o700);
+    assert_eq!(mode(&db.join(DB_FILENAME)), 0o600);
+
+    // A kept local key that was readable by others is tightened too.
+    let (root2, data2, db2) = layout("restore_modes_local");
+    write_key(&data2, &KEY_A);
+    fs::set_permissions(data2.join("vault/vault.key"), fs::Permissions::from_mode(0o644)).unwrap();
+    let zip2 = root2.join("b.zip");
+    build_zip(&zip2, &[(DB_FILENAME, &backup_db)]);
+    restore_full_backup(&data2, &db2, &zip2).unwrap();
+    assert_eq!(mode(&data2.join("vault/vault.key")), 0o600);
+    assert_eq!(mode(&db2.join(DB_FILENAME)), 0o600);
+}
