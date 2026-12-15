@@ -205,8 +205,21 @@ fn export_fails_rather_than_shipping_a_non_database() {
     let (root, data, db) = layout("export_corrupt");
     fs::write(db.join(DB_FILENAME), b"not a sqlite file").unwrap();
     let zip_path = root.join("backup.zip");
+    fs::write(&zip_path, b"previous backup").unwrap();
     let err = write_full_backup(&data, &db, &zip_path).unwrap_err();
     assert!(err.contains("database"), "{err}");
+    assert_eq!(fs::read(&zip_path).unwrap(), b"previous backup");
+}
+
+#[test]
+fn staged_restore_rejects_an_unrelated_sqlite_database() {
+    let (root, _, _) = layout("not_shop");
+    rusqlite::Connection::open(root.join(DB_FILENAME))
+        .unwrap()
+        .execute_batch("CREATE TABLE unrelated (id INTEGER PRIMARY KEY)")
+        .unwrap();
+    let err = crate::backup_security::prepare_staged_database(&root, &DB_FILES, None).unwrap_err();
+    assert!(err.contains("settings"), "{err}");
 }
 
 #[cfg(unix)]

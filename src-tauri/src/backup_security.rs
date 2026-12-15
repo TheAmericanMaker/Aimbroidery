@@ -205,6 +205,8 @@ pub(crate) fn prepare_staged_database(
         if check != "ok" {
             return Err(damaged(check));
         }
+        conn.prepare("SELECT key, value FROM settings LIMIT 0")
+            .map_err(|_| damaged("missing or incompatible settings table".to_string()))?;
         conn.query_row("PRAGMA wal_checkpoint(TRUNCATE)", [], |_| Ok(()))
             .map_err(|e| damaged(e.to_string()))?;
         credentials_needing_reentry(&conn, key)

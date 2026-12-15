@@ -79,13 +79,26 @@ fn export_full_backup(app: tauri::AppHandle, destination: String) -> Result<(), 
 ///
 /// The credential vault key (`vault/`) is never included (GHSA-72fj-j5w2-7m8m):
 /// a backup file alone must not be able to decrypt stored credentials. The
-/// zip is created owner-only on Unix and removed again if writing fails.
+/// zip is created owner-only on Unix and replaces the destination only after
+/// it is complete.
 fn write_full_backup(app_data: &Path, db_dir: &Path, destination: &Path) -> Result<(), String> {
-    let result = write_full_backup_inner(app_data, db_dir, destination);
-    if result.is_err() {
-        let _ = fs::remove_file(destination);
+    let parent = destination
+        .parent()
+        .filter(|p| !p.as_os_str().is_empty())
+        .unwrap_or_else(|| Path::new("."));
+    let parent = fs::canonicalize(parent)
+        .map_err(|e| format!("Failed to open the backup destination folder: {e}"))?;
+    for source in [app_data, db_dir] {
+        if fs::canonicalize(source).is_ok_and(|dir| parent.starts_with(dir)) {
+            return Err("Save the full backup outside the app data and database folders.".into());
+        }
     }
-    result
+    // Use the destination filesystem so the final replacement is a rename.
+    // On any failure the guard removes only our temporary archive.
+    let staging = backup_security::SnapshotDir::create(&parent)?;
+    let archive = staging.0.join("backup.zip");
+    write_full_backup_inner(app_data, db_dir, &archive)?;
+    fs::rename(&archive, destination).map_err(|e| format!("Failed to replace backup file: {e}"))
 }
 
 /// True for AppData-relative paths a full backup must not contain.
