@@ -185,6 +185,22 @@ fn export_database_is_a_consistent_single_file_snapshot() {
 }
 
 #[test]
+fn export_same_dir_ships_no_working_or_vault_files() {
+    // Windows/macOS: AppData and the database dir are the same folder.
+    let root = temp_root("export_same_dir");
+    let data = root.join("app");
+    fs::create_dir_all(data.join("vault")).unwrap();
+    fs::write(data.join("vault/vault.key"), KEY_A).unwrap();
+    make_db(&data.join(DB_FILENAME), &[("shop_name", "Synthetic")]);
+    let zip_path = root.join("backup.zip");
+
+    write_full_backup(&data, &data, &zip_path).unwrap();
+
+    let names = zip_names(&zip_path);
+    assert_eq!(names, vec![DB_FILENAME.to_string()], "{names:?}");
+}
+
+#[test]
 fn export_fails_rather_than_shipping_a_non_database() {
     let (root, data, db) = layout("export_corrupt");
     fs::write(db.join(DB_FILENAME), b"not a sqlite file").unwrap();
