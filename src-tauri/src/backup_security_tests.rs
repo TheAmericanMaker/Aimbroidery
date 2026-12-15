@@ -438,3 +438,103 @@ fn restore_leaves_key_and_database_owner_only() {
     assert_eq!(mode(&data2.join("vault/vault.key")), 0o600);
     assert_eq!(mode(&db2.join(DB_FILENAME)), 0o600);
 }
+
+// ── Restore: database validation and WAL handling ───────────────────────────
+
+#[test]
+fn restore_refuses_a_backup_whose_database_is_not_sqlite_and_changes_nothing() {
+    let (root, data, db) = layout("restore_garbage_db");
+    write_key(&data, &KEY_A);
+    make_db(&db.join(DB_FILENAME), &[("shop_name", "Live")]);
+    fs::write(data.join("images/logo.png"), b"OLD-PNG").unwrap();
+    let zip_path = root.join("bad.zip");
+    build_zip(
+        &zip_path,
+        &[
+            (DB_FILENAME, b"this is not a database"),
+            ("images/logo.png", b"NEW-PNG"),
+        ],
+    );
+
+    let err = restore_full_backup(&data, &db, &zip_path).unwrap_err();
+
+    assert!(err.contains("database"), "{err}");
+    assert_eq!(read_setting(&db.join(DB_FILENAME), "shop_name").as_deref(), Some("Live"));
+    assert_eq!(fs::read(data.join("images/logo.png")).unwrap(), b"OLD-PNG");
+    assert_eq!(fs::read(data.join("vault/vault.key")).unwrap(), KEY_A);
+    for dir in [&data, &db] {
+        let leftovers: Vec<_> = fs::read_dir(dir)
+            .unwrap()
+            .filter_map(|e| e.ok())
+            .map(|e| e.file_name().to_string_lossy().into_owned())
+            .filter(|n| n.starts_with('.'))
+            .collect();
+        assert!(leftovers.is_empty(), "{leftovers:?}");
+    }
+}
+
+/// An archive as written by 1.1.3 and earlier on Windows/macOS: raw copies of
+/// the database file and its WAL taken while the app had them open.
+fn legacy_raw_copy_archive(zip_path: &Path) {
+    let src = temp_root("legacy_src");
+    let db_path = src.join(DB_FILENAME);
+    make_db(&db_path, &[("shop_name", "Before WAL")]);
+    let conn = rusqlite::Connection::open(&db_path).unwrap();
+    conn.execute_batch(
+        "PRAGMA wal_autocheckpoint=0;
+         INSERT OR REPLACE INTO settings (key, value) VALUES ('shop_name', 'Only In WAL');",
+    )
+    .unwrap();
+    let db_raw = fs::read(&db_path).unwrap();
+    let wal_raw = fs::read(src.join("embroidery_shop.db-wal")).unwrap();
+    assert!(!wal_raw.is_empty());
+    build_zip(
+        zip_path,
+        &[
+            (DB_FILENAME, &db_raw),
+            ("embroidery_shop.db-wal", &wal_raw),
+            ("embroidery_shop.db-shm", b"stale shared-memory index"),
+        ],
+    );
+    drop(conn);
+}
+
+#[test]
+fn legacy_wal_is_folded_into_the_restored_database_and_shm_is_never_applied() {
+    let (root, data, db) = layout("restore_legacy_wal");
+    make_db(&db.join(DB_FILENAME), &[("shop_name", "Live")]);
+    let zip_path = root.join("legacy-win.zip");
+    legacy_raw_copy_archive(&zip_path);
+
+    restore_full_backup(&data, &db, &zip_path).unwrap();
+
+    assert!(!db.join("embroidery_shop.db-shm").exists());
+    assert!(!db.join("embroidery_shop.db-wal").exists());
+    assert_eq!(
+        read_setting(&db.join(DB_FILENAME), "shop_name").as_deref(),
+        Some("Only In WAL")
+    );
+}
+
+#[cfg(unix)]
+#[test]
+fn pre_restore_snapshots_are_owner_only() {
+    let (root, data, db) = layout("restore_snapshot_modes");
+    write_key(&data, &KEY_B);
+    make_db(&db.join(DB_FILENAME), &[("shop_name", "Live")]);
+    let zip_path = root.join("legacy.zip");
+    let backup_db = db_bytes(&[("shop_name", "Restored")]);
+    build_zip(&zip_path, &[(DB_FILENAME, &backup_db), ("vault/vault.key", &KEY_A)]);
+
+    restore_full_backup(&data, &db, &zip_path).unwrap();
+
+    // Old key (AppData snapshot) and old database (database-dir snapshot).
+    assert_eq!(mode(&pre_restore_dir(&data)), 0o700);
+    let db_snapshot = fs::read_dir(&db)
+        .unwrap()
+        .filter_map(|e| e.ok())
+        .find(|e| e.file_name().to_string_lossy().starts_with(".pre-restore-"))
+        .expect("database snapshot dir")
+        .path();
+    assert_eq!(mode(&db_snapshot), 0o700);
+}

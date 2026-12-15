@@ -47,10 +47,10 @@ pub struct RestoreReport {
     /// The backup contained a database and it replaced the live one.
     pub database_restored: bool,
     pub vault_key: VaultKeyOutcome,
-    /// True when stored credentials were checked against the effective key.
-    /// False when the restore changed neither the database nor the key (so
-    /// nothing about the credentials changed), or when there is no readable
-    /// local SQLite database (e.g. PostgreSQL is in use).
+    /// True when the restored database's credentials were checked against
+    /// the key in effect after the restore. False when the backup had no
+    /// database (the live one is left as it was) or its settings were
+    /// unreadable (see `warnings`).
     pub credentials_checked: bool,
     /// Settings keys whose encrypted value the effective key cannot decrypt.
     /// Their values are left untouched; the user must re-enter them.
@@ -146,6 +146,73 @@ impl Drop for SnapshotDir {
     }
 }
 
+/// Check the database extracted from a backup and make it self-contained,
+/// before anything live is touched. `db_files` is `[db, wal, shm]` names in
+/// `db_staging`.
+///
+/// - A shared-memory index (-shm) is never restored: it describes another
+///   process's view of the WAL and SQLite rebuilds it from the WAL.
+/// - The database must open and pass `PRAGMA quick_check`, so a damaged or
+///   non-SQLite file can't replace a working database.
+/// - A WAL from an older backup is checkpointed into the database file, so
+///   committed transactions in it are kept and no -wal needs restoring.
+/// - The result is made owner-only (Unix) before it is moved live.
+///
+/// Returns which stored credentials `key` (the key that will be in effect
+/// after the restore) can't decrypt; an inner `Err` means the settings could
+/// not be read, which is reported but does not block the restore.
+pub(crate) fn prepare_staged_database(
+    db_staging: &Path,
+    db_files: &[&str; 3],
+    key: Option<&[u8]>,
+) -> Result<CredentialScan, String> {
+    let db = db_staging.join(db_files[0]);
+    let wal = db_staging.join(db_files[1]);
+    let shm = db_staging.join(db_files[2]);
+    let remove_shm = || {
+        if shm.exists() {
+            fs::remove_file(&shm).map_err(|e| format!("Failed to discard {}: {}", db_files[2], e))
+        } else {
+            Ok(())
+        }
+    };
+    remove_shm()?;
+
+    let damaged = |e: String| {
+        format!(
+            "The database in this backup is damaged or is not an Aimbroidery database ({}). Nothing was changed.",
+            e
+        )
+    };
+    let scan = {
+        let conn = rusqlite::Connection::open_with_flags(
+            &db,
+            rusqlite::OpenFlags::SQLITE_OPEN_READ_WRITE | rusqlite::OpenFlags::SQLITE_OPEN_NO_MUTEX,
+        )
+        .map_err(|e| damaged(e.to_string()))?;
+        let check: String = conn
+            .query_row("PRAGMA quick_check", [], |r| r.get(0))
+            .map_err(|e| damaged(e.to_string()))?;
+        if check != "ok" {
+            return Err(damaged(check));
+        }
+        conn.query_row("PRAGMA wal_checkpoint(TRUNCATE)", [], |_| Ok(()))
+            .map_err(|e| damaged(e.to_string()))?;
+        credentials_needing_reentry(&conn, key)
+    };
+    remove_shm()?;
+    if wal.exists() {
+        let empty = fs::metadata(&wal).map(|m| m.len() == 0).unwrap_or(false);
+        if empty {
+            fs::remove_file(&wal).map_err(|e| format!("Failed to discard empty WAL: {}", e))?;
+        } else {
+            restrict_file(&wal)?;
+        }
+    }
+    restrict_file(&db)?;
+    Ok(scan)
+}
+
 // ── Vault key on restore ─────────────────────────────────────────────────────
 
 /// Decide what happens to a vault key in the extracted backup at `staging`,
@@ -223,18 +290,17 @@ pub(crate) fn decrypts_with(stored: &str, key: &[u8]) -> bool {
     cipher.decrypt(Nonce::from_slice(iv), ciphertext).is_ok()
 }
 
-/// Settings keys in the SQLite database at `db` whose `enc:v1:` value cannot
-/// be decrypted with `key` (all of them when there is no key), sorted.
-/// Read-only: values are reported, never changed.
-pub(crate) fn credentials_needing_reentry(
-    db: &Path,
+/// Result of checking stored credentials against a key: the settings keys
+/// that need re-entering, or why the settings couldn't be read.
+pub(crate) type CredentialScan = Result<Vec<String>, String>;
+
+/// Settings keys whose `enc:v1:` value cannot be decrypted with `key` (all of
+/// them when there is no key), sorted. Read-only: values are reported, never
+/// changed.
+fn credentials_needing_reentry(
+    conn: &rusqlite::Connection,
     key: Option<&[u8]>,
 ) -> Result<Vec<String>, String> {
-    let conn = rusqlite::Connection::open_with_flags(
-        db,
-        rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY | rusqlite::OpenFlags::SQLITE_OPEN_NO_MUTEX,
-    )
-    .map_err(|e| format!("Failed to open the database: {}", e))?;
     let mut stmt = conn
         .prepare("SELECT key, value FROM settings ORDER BY key")
         .map_err(|e| format!("Failed to read settings: {}", e))?;
@@ -254,35 +320,43 @@ pub(crate) fn credentials_needing_reentry(
     Ok(unreadable)
 }
 
+/// The key that will be in effect after the restore, for the credential
+/// check: the backup's key when it is being applied, otherwise this machine's.
+pub(crate) fn effective_vault_key(
+    staging: &Path,
+    app_data: &Path,
+    outcome: VaultKeyOutcome,
+) -> Option<Vec<u8>> {
+    match outcome {
+        VaultKeyOutcome::RestoredFromBackup => fs::read(staging.join(VAULT_KEY_PATH)).ok(),
+        VaultKeyOutcome::KeptLocal | VaultKeyOutcome::IgnoredBackupKey => {
+            fs::read(app_data.join(VAULT_KEY_PATH)).ok()
+        }
+        VaultKeyOutcome::None => None,
+    }
+}
+
 /// After a restore has been applied: tighten permissions on the database and
-/// the vault key, then check which stored credentials the effective key can't
-/// decrypt. Nothing here can undo the restore, so problems become warnings.
+/// the vault key and build the report. Nothing here can undo the restore, so
+/// problems become warnings. `scan` is `None` when the backup had no
+/// database (the live database is not reopened; its credentials are as
+/// readable as before unless a key was installed where there was none).
 pub(crate) fn finish_restore(
     app_data: &Path,
     db_dir: &Path,
     db_files: &[&str],
-    database_restored: bool,
+    scan: Option<CredentialScan>,
     vault_key: VaultKeyOutcome,
 ) -> RestoreReport {
     let mut warnings = Vec::new();
-    let db_path = db_dir.join(db_files[0]);
-    let key_path = app_data.join(VAULT_KEY_PATH);
-
-    // Only check when the restore changed the database or the key. Otherwise
-    // the credentials are exactly as readable as before, and the live
-    // database (not part of this restore) is left unopened.
-    let changed = database_restored || vault_key == VaultKeyOutcome::RestoredFromBackup;
-    let (credentials_checked, credentials_needing_reentry) = if changed && db_path.is_file() {
-        let key = fs::read(&key_path).ok();
-        match credentials_needing_reentry(&db_path, key.as_deref()) {
-            Ok(list) => (true, list),
-            Err(e) => {
-                warnings.push(format!("Could not check stored credentials: {}", e));
-                (false, Vec::new())
-            }
+    let database_restored = scan.is_some();
+    let (credentials_checked, credentials_needing_reentry) = match scan {
+        Some(Ok(list)) => (true, list),
+        Some(Err(e)) => {
+            warnings.push(format!("Could not check stored credentials: {}", e));
+            (false, Vec::new())
         }
-    } else {
-        (false, Vec::new())
+        None => (false, Vec::new()),
     };
 
     let mut tighten = |result: Result<(), String>| {
@@ -296,6 +370,7 @@ pub(crate) fn finish_restore(
             tighten(restrict_file(&path));
         }
     }
+    let key_path = app_data.join(VAULT_KEY_PATH);
     if key_path.is_file() {
         tighten(restrict_file(&key_path));
     }

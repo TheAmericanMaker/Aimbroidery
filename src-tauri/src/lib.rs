@@ -255,7 +255,7 @@ fn restore_full_backup(
         return Err(e);
     }
 
-    // 2b. Credential vault key: new backups have none; an older backup's key
+    // 2a. Credential vault key: new backups have none; an older backup's key
     //     is applied only when it belongs with the restored data. Decided
     //     before anything live changes (see `decide_vault_key`).
     let vault_key = match backup_security::decide_vault_key(&staging, app_data, has_db) {
@@ -264,6 +264,21 @@ fn restore_full_backup(
             cleanup(&db_staging);
             return Err(e);
         }
+    };
+
+    // 2b. Validate the backup's database, fold any WAL into it and check its
+    //     credentials against the key that will be in effect.
+    let scan = if has_db {
+        let key = backup_security::effective_vault_key(&staging, app_data, vault_key);
+        match backup_security::prepare_staged_database(&db_staging, &DB_FILES, key.as_deref()) {
+            Ok(scan) => Some(scan),
+            Err(e) => {
+                cleanup(&db_staging);
+                return Err(e);
+            }
+        }
+    } else {
+        None
     };
 
     // 3. Timestamped pre-restore snapshots to hold overwritten live files for
@@ -289,11 +304,15 @@ fn restore_full_backup(
         let _ = fs::remove_dir(&db_pre_restore);
         let _ = fs::remove_dir(&pre_restore);
     };
-    if let Err(e) =
-        fs::create_dir_all(&pre_restore).and_then(|_| fs::create_dir_all(&db_pre_restore))
-    {
+    // Snapshots hold the replaced database and key: owner-only on Unix.
+    let made = fs::create_dir_all(&pre_restore)
+        .and_then(|_| fs::create_dir_all(&db_pre_restore))
+        .map_err(|e| format!("Failed to create pre-restore snapshot dir: {}", e))
+        .and_then(|_| backup_security::restrict_dir(&pre_restore))
+        .and_then(|_| backup_security::restrict_dir(&db_pre_restore));
+    if let Err(e) = made {
         cleanup_failed(&db_staging);
-        return Err(format!("Failed to create pre-restore snapshot dir: {}", e));
+        return Err(e);
     }
 
     // 4. Swap the database first, then everything else. If the second swap
@@ -322,15 +341,18 @@ fn restore_full_backup(
         let _ = fs::remove_dir(&db_pre_restore);
     }
     Ok(backup_security::finish_restore(
-        app_data, db_dir, &DB_FILES, has_db, vault_key,
+        app_data, db_dir, &DB_FILES, scan, vault_key,
     ))
 }
 
+/// Empty, owner-only (Unix) working directory: staged files include the
+/// database and possibly an older backup's vault key.
 fn fresh_dir(dir: &Path) -> Result<(), String> {
     if dir.exists() {
         fs::remove_dir_all(dir).map_err(|e| format!("Failed to clear staging dir: {}", e))?;
     }
-    fs::create_dir_all(dir).map_err(|e| format!("Failed to create staging dir: {}", e))
+    fs::create_dir_all(dir).map_err(|e| format!("Failed to create staging dir: {}", e))?;
+    backup_security::restrict_dir(dir)
 }
 
 /// Rename, falling back to copy + delete when the directories are on
@@ -915,14 +937,15 @@ mod backup_restore_tests {
         fs::write(db.join("embroidery_shop.db-shm"), b"STALE-SHM").unwrap();
         // Archive as written by Windows/macOS (or this fix): DB at the root, no WAL.
         let zip_path = root.join("win.zip");
+        let new_db = marker_db_bytes("NEW");
         build_zip(
             &zip_path,
-            &[(DB_FILENAME, b"NEW"), ("images/logo.png", b"PNG")],
+            &[(DB_FILENAME, &new_db), ("images/logo.png", b"PNG")],
         );
 
         restore_full_backup(&data, &db, &zip_path).unwrap();
 
-        assert_eq!(fs::read(db.join(DB_FILENAME)).unwrap(), b"NEW");
+        assert_eq!(read_marker(&db.join(DB_FILENAME)), "NEW");
         assert!(
             !db.join("embroidery_shop.db-wal").exists(),
             "stale WAL must not be replayed"
@@ -975,11 +998,11 @@ mod backup_restore_tests {
         fs::write(data.join(DB_FILENAME), b"OLD").unwrap();
         fs::write(data.join("embroidery_shop.db-wal"), b"STALE").unwrap();
         let zip_path = root.join("b.zip");
-        build_zip(&zip_path, &[(DB_FILENAME, b"NEW")]);
+        build_zip(&zip_path, &[(DB_FILENAME, &marker_db_bytes("NEW"))]);
 
         restore_full_backup(&data, &data, &zip_path).unwrap();
 
-        assert_eq!(fs::read(data.join(DB_FILENAME)).unwrap(), b"NEW");
+        assert_eq!(read_marker(&data.join(DB_FILENAME)), "NEW");
         assert!(!data.join("embroidery_shop.db-wal").exists());
         assert!(!data.join(".restore-staging-db").exists());
     }
@@ -993,12 +1016,14 @@ mod backup_restore_tests {
         // created and the AppData swap fails after the database swap.
         fs::write(data.join("blocker"), b"x").unwrap();
         let zip_path = root.join("b.zip");
+        let new_db = marker_db_bytes("NEW");
         build_zip(
             &zip_path,
-            &[(DB_FILENAME, b"NEW"), ("blocker/child.txt", b"C")],
+            &[(DB_FILENAME, &new_db), ("blocker/child.txt", b"C")],
         );
 
-        assert!(restore_full_backup(&data, &db, &zip_path).is_err());
+        let err = restore_full_backup(&data, &db, &zip_path).unwrap_err();
+        assert!(err.contains("rolled back"), "{err}");
 
         assert_eq!(fs::read(db.join(DB_FILENAME)).unwrap(), b"OLD");
         assert_eq!(fs::read(db.join("embroidery_shop.db-wal")).unwrap(), b"WAL");
