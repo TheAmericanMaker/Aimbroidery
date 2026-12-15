@@ -292,6 +292,13 @@ The key is generated automatically on first run. Encrypted values in the databas
 
 If you need to reset encryption (e.g., moving a database to a new machine), delete `vault.key` — a new key will be generated, but previously encrypted values will be unreadable and will need to be re-entered.
 
+**Full backups and the key (since 1.1.4).** Full Export leaves `vault/` out of the zip, so a backup file alone cannot decrypt the stored credentials (GHSA-72fj-j5w2-7m8m). The zip is created owner-only (`0600`) on Linux/macOS. On restore (`src-tauri/src/backup_security.rs`):
+
+- New backups carry no key, so this computer's key is kept and restoring on the same computer keeps every credential working.
+- Credentials in the restored database that the key in effect can't decrypt are listed in the restore report and shown to the user to re-enter. Their stored values are left unchanged, and `credentialVault` reads them as "not set".
+- Older backups (1.1.3 and earlier) that contain `vault/vault.key` still restore: their key is applied together with their database (the replaced key is kept in `backups/pre-restore-<ts>/vault/`), ignored if the backup has no database and this computer already has a key, and installed if this computer has none.
+- The restored database and key are set to `0600` (`vault/` to `0700`) on Linux/macOS.
+
 ---
 
 ## CI/CD Pipeline

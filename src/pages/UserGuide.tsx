@@ -474,7 +474,7 @@ const sections: Section[] = [
         <h4 className="font-semibold text-sm">Local data protection</h4>
         <ul className="list-disc list-inside space-y-1 ml-2">
           <li>Configure manual, daily, or weekly SQLite backups; automatic retention keeps the latest ten.</li>
-          <li><strong>Export Database</strong> saves the database. <strong>Full Export (Zip)</strong> includes the database plus managed images and design files.</li>
+          <li><strong>Export Database</strong> saves the database. <strong>Full Export (Zip)</strong> includes the database plus managed images and design files. For security it does not include the key for saved passwords and API keys, so after restoring on a different computer you re-enter them in Settings.</li>
           <li>Use <strong>Restore from Backup</strong> carefully, then restart the app to load restored data.</li>
           <li><strong>Open App Data Folder</strong> reveals local storage and backup locations.</li>
         </ul>
