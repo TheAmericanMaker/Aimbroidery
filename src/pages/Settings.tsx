@@ -313,7 +313,9 @@ export function Settings() {
     if (map.db_pg_port) setPgPort(map.db_pg_port);
     if (map.db_pg_database) setPgDatabase(map.db_pg_database);
     if (map.db_pg_user) setPgUser(map.db_pg_user);
-    if (map.db_pg_password) setPgPassword(map.db_pg_password);
+    // The PostgreSQL password is encrypted in the local credential vault.
+    const storedPgPassword = await credentialVault.get("db_pg_password");
+    if (storedPgPassword) setPgPassword(storedPgPassword);
   }
 
   async function refreshCloudStatus() {
@@ -1537,13 +1539,26 @@ export function Settings() {
 
                   <button
                     onClick={async () => {
-                      // Save PG settings
-                      await settingsRepo.set("db_backend", "postgres");
-                      await settingsRepo.set("db_pg_host", pgHost);
-                      await settingsRepo.set("db_pg_port", pgPort);
-                      await settingsRepo.set("db_pg_database", pgDatabase);
-                      await settingsRepo.set("db_pg_user", pgUser);
-                      await settingsRepo.set("db_pg_password", pgPassword);
+                      // Save PG settings. The password goes through the
+                      // credential vault (encrypted locally, never synced to
+                      // the hosted vault); if it cannot be encrypted nothing
+                      // is written in plaintext and the switch is abandoned.
+                      // The password is saved first so an encryption failure
+                      // leaves every stored connection setting unchanged.
+                      try {
+                        await credentialVault.set("db_pg_password", pgPassword);
+                        await settingsRepo.set("db_backend", "postgres");
+                        await settingsRepo.set("db_pg_host", pgHost);
+                        await settingsRepo.set("db_pg_port", pgPort);
+                        await settingsRepo.set("db_pg_database", pgDatabase);
+                        await settingsRepo.set("db_pg_user", pgUser);
+                      } catch (err: unknown) {
+                        setDbTestResult({
+                          ok: false,
+                          message: `Could not save connection settings: ${err instanceof Error ? err.message : String(err)}`,
+                        });
+                        return;
+                      }
 
                       // Switch the active database
                       try {
