@@ -4,7 +4,7 @@ import { Save, Check, Sun, Moon, Monitor, Database, Calculator, FileUp, FileDown
 import { settingsRepo, userRepo } from "../lib/repositories";
 import { credentialVault } from "../lib/credentialVault";
 import { setTheme, getCurrentTheme, type Theme } from "../lib/theme";
-import { createBackup, getLastBackupTime, exportBackup, exportFullBackup, importFullBackup, openAppDataFolder } from "../lib/backup";
+import { createBackup, getLastBackupTime, exportBackup, exportFullBackup, importFullBackup, openAppDataFolder, describeRestoreReport, FULL_BACKUP_EXPORTED_MESSAGE } from "../lib/backup";
 import { saveLogoFile, getImageSrc } from "../lib/images";
 import { loadDemoData, removeDemoData } from "../lib/demoData";
 import { useAppStore } from "../lib/store";
@@ -93,6 +93,7 @@ export function Settings() {
   const [lastBackup, setLastBackup] = useState<string | null>(null);
   const [backingUp, setBackingUp] = useState(false);
   const [backupResult, setBackupResult] = useState<string | null>(null);
+  const [backupAttention, setBackupAttention] = useState(false);
   const [zipping, setZipping] = useState(false);
   const [restoring, setRestoring] = useState(false);
   const [exporting, setExporting] = useState(false);
@@ -1700,6 +1701,7 @@ export function Settings() {
                 onClick={async () => {
                   setBackingUp(true);
                   setBackupResult(null);
+                  setBackupAttention(false);
                   try {
                     const name = await createBackup();
                     setBackupResult(`Backup created: ${name}`);
@@ -1720,6 +1722,7 @@ export function Settings() {
                 onClick={async () => {
                   setExporting(true);
                   setBackupResult(null);
+                  setBackupAttention(false);
                   try {
                     const success = await exportBackup();
                     if (success) setBackupResult("Database exported successfully");
@@ -1738,9 +1741,10 @@ export function Settings() {
                 onClick={async () => {
                   setZipping(true);
                   setBackupResult(null);
+                  setBackupAttention(false);
                   try {
                     const success = await exportFullBackup();
-                    if (success) setBackupResult("Full backup exported successfully");
+                    if (success) setBackupResult(FULL_BACKUP_EXPORTED_MESSAGE);
                   } catch (err) {
                     setBackupResult(`Export failed: ${err}`);
                   }
@@ -1756,9 +1760,14 @@ export function Settings() {
                 onClick={async () => {
                   setRestoring(true);
                   setBackupResult(null);
+                  setBackupAttention(false);
                   try {
-                    const success = await importFullBackup();
-                    if (success) setBackupResult("Backup restored! Restart the app to load restored data.");
+                    const report = await importFullBackup();
+                    if (report) {
+                      const { message, needsAttention } = describeRestoreReport(report);
+                      setBackupResult(`${message} Restart the app to load restored data.`);
+                      setBackupAttention(needsAttention);
+                    }
                   } catch (err) {
                     setBackupResult(`Restore failed: ${err}`);
                   }
@@ -1778,10 +1787,10 @@ export function Settings() {
               </span>
             )}
             <p className="text-xs text-text-muted">
-              Full Export creates a zip of all Aimbroidery data — database, images, designs, stitch files, and settings. Restore extracts a backup zip, overwriting current data.
+              Full Export creates a zip of all Aimbroidery data — database, images, designs, stitch files, and settings. For security it leaves out the key that unlocks saved passwords and API keys, so after restoring on a different computer you re-enter them. Restore extracts a backup zip, overwriting current data.
             </p>
             {backupResult && (
-              <p className={`text-xs ${backupResult.includes("failed") ? "text-danger" : "text-success"}`}>
+              <p className={`text-xs ${backupResult.includes("failed") ? "text-danger" : backupAttention ? "text-warning" : "text-success"}`}>
                 {backupResult}
               </p>
             )}

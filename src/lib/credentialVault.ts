@@ -74,7 +74,8 @@ async function isCloudVaultAvailable(): Promise<boolean> {
  * Retrieve a credential value.
  *
  * Reads from local settings and decrypts transparently. Handles both
- * encrypted (`enc:v1:...`) and legacy plaintext values.
+ * encrypted (`enc:v1:...`) and legacy plaintext values. Returns null for an
+ * encrypted value this computer's key can't decrypt.
  */
 async function get(key: string): Promise<string | null> {
   const stored = await settingsRepo.get(key);
@@ -85,8 +86,12 @@ async function get(key: string): Promise<string | null> {
     try {
       return await decryptLocal(stored);
     } catch (err) {
-      console.warn(`[credentialVault] Decryption failed for ${key}, returning raw:`, err);
-      return stored; // Fallback: return as-is (may be legacy plaintext)
+      // decryptLocal returns legacy plaintext as-is, so this is an `enc:v1:`
+      // value this computer's key can't decrypt (e.g. restored from a full
+      // backup made on another computer). Treat it as not set so the user
+      // re-enters it; never hand out the ciphertext as the credential.
+      console.warn(`[credentialVault] Could not decrypt ${key}; it needs to be re-entered:`, err);
+      return null;
     }
   }
 
@@ -95,6 +100,7 @@ async function get(key: string): Promise<string | null> {
 
 /**
  * Retrieve multiple credential values at once, decrypting vault-eligible keys.
+ * Encrypted values this computer's key can't decrypt are left out.
  */
 async function getMultiple(keys: string[]): Promise<Record<string, string>> {
   const raw = await settingsRepo.getMultiple(keys);
@@ -105,7 +111,8 @@ async function getMultiple(keys: string[]): Promise<Record<string, string>> {
       try {
         result[key] = await decryptLocal(value);
       } catch {
-        result[key] = value; // Fallback to raw
+        // Undecryptable `enc:v1:` value: leave it out (reads as not set).
+        console.warn(`[credentialVault] Could not decrypt ${key}; it needs to be re-entered`);
       }
     } else {
       result[key] = value;

@@ -6,6 +6,8 @@ import { revealItemInDir } from "@tauri-apps/plugin-opener";
 import { query, execute, closeDatabase, getActiveConfig, initDatabase } from "./database";
 
 import { getDatabaseFilePath } from "./dbFile";
+import { clearKeyCache } from "./localEncryption";
+import { PROVIDERS } from "./ai/providerCatalog";
 
 const BACKUP_DIR = "backups";
 const MAX_BACKUPS = 10; // Keep the latest N backups, prune older ones
@@ -79,7 +81,9 @@ export async function exportBackup(): Promise<boolean> {
 /**
  * Export the ENTIRE AppData folder plus the database as a zip file.
  * Includes: database, images, designs, stitch files, settings.
- * Excludes: backups/ subdirectory.
+ * Excludes: backups/ subdirectory and the credential vault key
+ * (GHSA-72fj-j5w2-7m8m), so saved passwords and API keys in the backup can
+ * only be read on this computer.
  */
 export async function exportFullBackup(): Promise<boolean> {
   const now = new Date();
@@ -98,20 +102,98 @@ export async function exportFullBackup(): Promise<boolean> {
   return true;
 }
 
+/** Shown after a successful full export. */
+export const FULL_BACKUP_EXPORTED_MESSAGE =
+  "Full backup exported. For security it does not include the key that unlocks saved passwords " +
+  "and API keys: restoring it on this computer keeps them, but on a different computer you will " +
+  "need to re-enter them in Settings.";
+
+/** Mirrors `RestoreReport` in `src-tauri/src/backup_security.rs`. */
+export interface FullRestoreReport {
+  /** The backup contained a database and it replaced the current one. */
+  databaseRestored: boolean;
+  vaultKey: "kept_local" | "restored_from_backup" | "ignored_backup_key" | "none";
+  /** False when the backup had no database or its settings couldn't be read. */
+  credentialsChecked: boolean;
+  /** Settings keys whose saved value this computer can't decrypt. */
+  credentialsNeedingReentry: string[];
+  warnings: string[];
+}
+
+const CREDENTIAL_LABELS: Record<string, string> = {
+  smtp_password: "email (SMTP) password",
+  imap_password: "email inbox (IMAP) password",
+  cloud_backup_access_key: "cloud backup access key",
+  cloud_backup_secret_key: "cloud backup secret key",
+  cloud_backup_passphrase: "cloud backup passphrase",
+  web_search_api_key: "web search API key",
+};
+
+function credentialLabel(key: string): string {
+  if (CREDENTIAL_LABELS[key]) return CREDENTIAL_LABELS[key];
+  const provider = PROVIDERS.find((p) => p.settings.apiKey === key);
+  return provider ? `${provider.label} API key` : key;
+}
+
+/** User-facing summary of a full-backup restore. */
+export function describeRestoreReport(report: FullRestoreReport): {
+  message: string;
+  needsAttention: boolean;
+} {
+  const parts: string[] = [];
+  let needsAttention = false;
+
+  parts.push(
+    report.databaseRestored
+      ? "Backup restored."
+      : "Backup restored. It did not include a database, so your current database was kept.",
+  );
+
+  if (report.vaultKey === "ignored_backup_key") {
+    parts.push("The saved passwords on this computer were kept.");
+  } else if (report.vaultKey === "restored_from_backup") {
+    parts.push("This older backup's key for saved passwords was restored with it.");
+  }
+
+  if (report.credentialsNeedingReentry.length > 0) {
+    needsAttention = true;
+    const names = report.credentialsNeedingReentry.map(credentialLabel).join(", ");
+    parts.push(
+      `These saved credentials came from another computer and can't be unlocked here. ` +
+        `Please re-enter them in Settings: ${names}.`,
+    );
+  } else if (report.databaseRestored && !report.credentialsChecked) {
+    needsAttention = true;
+    parts.push(
+      "Could not check the saved passwords and API keys. If email, cloud backup or the AI " +
+        "assistant stop working, re-enter their credentials in Settings.",
+    );
+  }
+
+  if (report.warnings.length > 0) {
+    needsAttention = true;
+    parts.push(`Warnings: ${report.warnings.join("; ")}`);
+  }
+
+  return { message: parts.join(" "), needsAttention };
+}
+
 /**
  * Restore from a full zip backup.
  * Extracts the zip to the AppData directory (the database goes to its own
- * directory; see dbFile.ts), overwriting existing files.
- * Shows a confirmation dialog before proceeding.
+ * directory; see dbFile.ts), overwriting existing files. This computer's
+ * credential key is kept unless an older backup brings its own key along
+ * with its database. Shows a confirmation dialog before proceeding.
+ * Returns the restore report, or null if the user cancelled.
  */
-export async function importFullBackup(): Promise<boolean> {
+export async function importFullBackup(): Promise<FullRestoreReport | null> {
   const source = await open({
     title: "Restore from Backup",
     filters: [{ name: "Zip Archive", extensions: ["zip"] }],
     multiple: false,
   });
 
-  if (!source) return false;
+  if (!source) return null;
 
   // Confirm overwrite
   const confirmed = await ask(
@@ -119,16 +201,15 @@ export async function importFullBackup(): Promise<boolean> {
     { title: "Restore Backup", kind: "warning" }
   );
 
-  if (!confirmed) return false;
+  if (!confirmed) return null;
 
   const sourcePath = Array.isArray(source) ? source[0] : source;
-  if (!sourcePath) return false;
+  if (!sourcePath) return null;
 
   const dbConfig = getActiveConfig();
   await closeDatabase();
 
-  await applyFullBackupRestore(sourcePath, dbConfig);
-  return true;
+  return applyFullBackupRestore(sourcePath, dbConfig);
 }
 
 /**
@@ -139,15 +220,21 @@ export async function importFullBackup(): Promise<boolean> {
  * swallowed by `.catch(() => {})`) so the caller learns the app may have no
  * working database connection and can prompt a restart, rather than silently
  * believing the DB is fine. Exported for testing.
+ *
+ * The cached credential key is dropped either way: a restore can put an
+ * older backup's key in place, and a rollback puts the previous one back.
  */
 export async function applyFullBackupRestore(
   sourcePath: string,
   dbConfig: Parameters<typeof initDatabase>[0],
-): Promise<void> {
+): Promise<FullRestoreReport> {
   try {
-    await invoke("import_full_backup", { source: sourcePath });
+    const report = await invoke<FullRestoreReport>("import_full_backup", { source: sourcePath });
+    clearKeyCache();
     await initDatabase(dbConfig);
+    return report;
   } catch (error) {
+    clearKeyCache();
     try {
       await initDatabase(dbConfig);
     } catch (reinitError) {
