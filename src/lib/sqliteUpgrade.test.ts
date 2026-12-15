@@ -47,8 +47,8 @@ interface FixtureCase {
 
 const FIXTURES: FixtureCase[] = [
   // v1.1.2 stored web_search_api_key in plaintext; v1.1.3+ encrypts it at startup.
-  { tag: "v1.1.2", expectedChanges: ["settings[web_search_api_key].value"] },
-  { tag: "v1.1.3", expectedChanges: [] },
+  { tag: "v1.1.2", expectedChanges: ["settings[web_search_api_key].value", "settings[db_pg_password].value"] },
+  { tag: "v1.1.3", expectedChanges: ["settings[db_pg_password].value"] },
 ];
 
 const DB_URL = "sqlite:embroidery_shop.db";
@@ -164,7 +164,7 @@ describe.each(FIXTURES)("SQLite upgrade from $tag", ({ tag, expectedChanges }) =
     }
     const raw = await repos.settingsRepo.getMultiple(Object.keys(ALL_SYNTHETIC_CREDENTIALS));
     for (const key of Object.keys(ALL_SYNTHETIC_CREDENTIALS)) {
-      if (!credentialVault.VAULT_ELIGIBLE_KEYS.has(key)) continue;
+      if (!credentialVault.VAULT_ELIGIBLE_KEYS.has(key) && !credentialVault.LOCAL_ONLY_KEYS.has(key)) continue;
       // Encrypted at rest, and decryptable with plain Web Crypto under the synthetic key.
       expect(raw[key], key).toMatch(/^enc:v1:/);
       expect(raw[key]).not.toContain(ALL_SYNTHETIC_CREDENTIALS[key]);
@@ -230,8 +230,8 @@ describe.each(FIXTURES)("SQLite upgrade from $tag", ({ tag, expectedChanges }) =
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     try {
       const { credentialVault } = await bootCurrentApp();
-      // credentialVault.get falls back to the raw stored value when decryption fails.
-      expect(await credentialVault.get("smtp_password")).toMatch(/^enc:v1:/);
+      // Unreadable ciphertext must not be returned to a credential consumer.
+      expect(await credentialVault.get("smtp_password")).toBeNull();
       expect(warn).toHaveBeenCalled();
     } finally {
       warn.mockRestore();
