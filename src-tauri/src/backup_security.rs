@@ -66,8 +66,13 @@ pub(crate) fn restrict_file(path: &Path) -> Result<(), String> {
     #[cfg(unix)]
     {
         use std::os::unix::fs::PermissionsExt;
-        fs::set_permissions(path, fs::Permissions::from_mode(0o600))
-            .map_err(|e| format!("Failed to restrict permissions on {}: {}", path.display(), e))?;
+        fs::set_permissions(path, fs::Permissions::from_mode(0o600)).map_err(|e| {
+            format!(
+                "Failed to restrict permissions on {}: {}",
+                path.display(),
+                e
+            )
+        })?;
     }
     #[cfg(not(unix))]
     let _ = path;
@@ -79,8 +84,13 @@ pub(crate) fn restrict_dir(path: &Path) -> Result<(), String> {
     #[cfg(unix)]
     {
         use std::os::unix::fs::PermissionsExt;
-        fs::set_permissions(path, fs::Permissions::from_mode(0o700))
-            .map_err(|e| format!("Failed to restrict permissions on {}: {}", path.display(), e))?;
+        fs::set_permissions(path, fs::Permissions::from_mode(0o700)).map_err(|e| {
+            format!(
+                "Failed to restrict permissions on {}: {}",
+                path.display(),
+                e
+            )
+        })?;
     }
     #[cfg(not(unix))]
     let _ = path;
@@ -132,8 +142,7 @@ impl SnapshotDir {
             .map(|d| d.as_nanos())
             .unwrap_or(0);
         let dir = parent.join(format!(".backup-snapshot-{}-{}", std::process::id(), stamp));
-        fs::create_dir_all(&dir)
-            .map_err(|e| format!("Failed to create snapshot dir: {}", e))?;
+        fs::create_dir_all(&dir).map_err(|e| format!("Failed to create snapshot dir: {}", e))?;
         let guard = SnapshotDir(dir);
         restrict_dir(&guard.0)?;
         Ok(guard)

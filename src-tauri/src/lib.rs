@@ -329,9 +329,18 @@ fn restore_full_backup(
         AppliedSwap::default()
     };
     if let Err(e) = swap_staged_into_place(&staging, app_data, &pre_restore) {
-        db_applied.roll_back();
+        let db_failures = db_applied.roll_back();
         cleanup_failed(&db_staging);
-        return Err(e);
+        if db_failures.is_empty() {
+            return Err(e);
+        }
+        return Err(format!(
+            "{} The database could not be fully rolled back either: {}. \
+             The previous database is kept in {}.",
+            e,
+            db_failures.join("; "),
+            db_pre_restore.display()
+        ));
     }
 
     // 5. Success: drop the staging dirs. Snapshots are retained (an empty
@@ -375,14 +384,45 @@ struct AppliedSwap {
 }
 
 impl AppliedSwap {
-    fn roll_back(&self) {
+    /// Undo the recorded changes. Returns a description of every step that
+    /// failed (empty when fully rolled back). A snapshot is renamed straight
+    /// over the live file (atomic replace), so a file is never deleted unless
+    /// its previous version is back in place.
+    fn roll_back(&self) -> Vec<String> {
+        let mut failures = Vec::new();
         for live in self.created.iter().rev() {
-            let _ = fs::remove_file(live);
+            if let Err(e) = fs::remove_file(live) {
+                if live.exists() {
+                    failures.push(format!("could not remove {}: {}", live.display(), e));
+                }
+            }
         }
         for (live, snapshot) in self.overwritten.iter().rev() {
-            let _ = fs::remove_file(live);
-            let _ = fs::rename(snapshot, live);
+            if let Err(e) = fs::rename(snapshot, live) {
+                failures.push(format!(
+                    "could not put back {} from {}: {}",
+                    live.display(),
+                    snapshot.display(),
+                    e
+                ));
+            }
         }
+        failures
+    }
+}
+
+/// Error for a failed restore, saying honestly whether rollback completed.
+fn rollback_error(error: &str, failures: &[String], snapshot_dir: &Path) -> String {
+    if failures.is_empty() {
+        format!("Restore failed and was rolled back: {}", error)
+    } else {
+        format!(
+            "Restore failed ({}) and could not be fully rolled back: {}. \
+             Your previous files are kept in {}. Do not delete that folder.",
+            error,
+            failures.join("; "),
+            snapshot_dir.display()
+        )
     }
 }
 
@@ -420,8 +460,8 @@ fn swap_database_files(
     match result {
         Ok(()) => Ok(applied),
         Err(e) => {
-            applied.roll_back();
-            Err(format!("Restore failed and was rolled back: {}", e))
+            let failures = applied.roll_back();
+            Err(rollback_error(&e, &failures, pre_restore))
         }
     }
 }
@@ -554,8 +594,8 @@ fn swap_staged_into_place(
     })();
 
     if let Err(e) = apply {
-        applied.roll_back();
-        return Err(format!("Restore failed and was rolled back: {}", e));
+        let failures = applied.roll_back();
+        return Err(rollback_error(&e, &failures, pre_restore));
     }
 
     Ok(())
@@ -836,11 +876,9 @@ mod backup_restore_tests {
     }
 
     fn read_marker(path: &Path) -> String {
-        let conn = rusqlite::Connection::open_with_flags(
-            path,
-            rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY,
-        )
-        .unwrap();
+        let conn =
+            rusqlite::Connection::open_with_flags(path, rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY)
+                .unwrap();
         conn.query_row("SELECT value FROM settings WHERE key = 'marker'", [], |r| {
             r.get(0)
         })

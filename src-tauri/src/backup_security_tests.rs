@@ -69,11 +69,9 @@ fn make_db(path: &Path, rows: &[(&str, &str)]) {
 }
 
 fn read_setting(path: &Path, key: &str) -> Option<String> {
-    let conn = rusqlite::Connection::open_with_flags(
-        path,
-        rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY,
-    )
-    .unwrap();
+    let conn =
+        rusqlite::Connection::open_with_flags(path, rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY)
+            .unwrap();
     conn.query_row(
         "SELECT value FROM settings WHERE key = ?1",
         rusqlite::params![key],
@@ -122,7 +120,10 @@ fn export_leaves_out_the_vault_key() {
     fs::create_dir_all(data.join("vault")).unwrap();
     fs::write(data.join("vault/vault.key"), KEY_A).unwrap();
     fs::write(data.join("images/logo.png"), b"PNG").unwrap();
-    make_db(&db.join(DB_FILENAME), &[("smtp_password", CIPHERTEXT_UNDER_KEY_A)]);
+    make_db(
+        &db.join(DB_FILENAME),
+        &[("smtp_password", CIPHERTEXT_UNDER_KEY_A)],
+    );
 
     let zip_path = root.join("backup.zip");
     write_full_backup(&data, &db, &zip_path).unwrap();
@@ -149,14 +150,21 @@ fn export_database_is_a_consistent_single_file_snapshot() {
              INSERT INTO settings (key, value) VALUES ('shop_name', 'Synthetic Stitches');",
         )
         .unwrap();
-    assert!(fs::metadata(db.join("embroidery_shop.db-wal")).unwrap().len() > 0);
+    assert!(
+        fs::metadata(db.join("embroidery_shop.db-wal"))
+            .unwrap()
+            .len()
+            > 0
+    );
 
     let zip_path = root.join("backup.zip");
     write_full_backup(&data, &db, &zip_path).unwrap();
 
     let names = zip_names(&zip_path);
     assert!(
-        !names.iter().any(|n| n.ends_with("-wal") || n.ends_with("-shm")),
+        !names
+            .iter()
+            .any(|n| n.ends_with("-wal") || n.ends_with("-shm")),
         "snapshot must be self-contained: {names:?}"
     );
     let extracted = root.join("extracted.db");
@@ -239,7 +247,10 @@ fn restore_keeps_the_matching_local_key_and_needs_no_reentry() {
     write_key(&data, &KEY_A);
     make_db(
         &db.join(DB_FILENAME),
-        &[("smtp_password", CIPHERTEXT_UNDER_KEY_A), ("shop_name", "Synthetic")],
+        &[
+            ("smtp_password", CIPHERTEXT_UNDER_KEY_A),
+            ("shop_name", "Synthetic"),
+        ],
     );
     let zip_path = root.join("backup.zip");
     write_full_backup(&data, &db, &zip_path).unwrap();
@@ -267,7 +278,10 @@ fn restore_on_another_machine_reports_reentry_and_keeps_that_machines_key() {
         ("smtp_password", CIPHERTEXT_UNDER_KEY_A),
         ("shop_name", "Synthetic Stitches"),
     ]);
-    build_zip(&zip_path, &[(DB_FILENAME, &backup_db), ("images/logo.png", b"PNG")]);
+    build_zip(
+        &zip_path,
+        &[(DB_FILENAME, &backup_db), ("images/logo.png", b"PNG")],
+    );
 
     let report = restore_full_backup(&data, &db, &zip_path).unwrap();
 
@@ -275,10 +289,16 @@ fn restore_on_another_machine_reports_reentry_and_keeps_that_machines_key() {
     assert_eq!(fs::read(data.join("vault/vault.key")).unwrap(), KEY_B);
     assert_eq!(report.vault_key, VaultKeyOutcome::KeptLocal);
     assert!(report.credentials_checked);
-    assert_eq!(report.credentials_needing_reentry, vec!["smtp_password".to_string()]);
+    assert_eq!(
+        report.credentials_needing_reentry,
+        vec!["smtp_password".to_string()]
+    );
     // The restored data is applied; the unreadable value is left as-is.
     let live = db.join(DB_FILENAME);
-    assert_eq!(read_setting(&live, "shop_name").as_deref(), Some("Synthetic Stitches"));
+    assert_eq!(
+        read_setting(&live, "shop_name").as_deref(),
+        Some("Synthetic Stitches")
+    );
     assert_eq!(
         read_setting(&live, "smtp_password").as_deref(),
         Some(CIPHERTEXT_UNDER_KEY_A)
@@ -314,7 +334,10 @@ fn legacy_backup_key_without_a_database_does_not_replace_the_local_key() {
     // e.g. an old Linux backup (issue #25): key and images, no database.
     let (root, data, db) = layout("restore_legacy_nodb");
     write_key(&data, &KEY_A);
-    make_db(&db.join(DB_FILENAME), &[("smtp_password", CIPHERTEXT_UNDER_KEY_A)]);
+    make_db(
+        &db.join(DB_FILENAME),
+        &[("smtp_password", CIPHERTEXT_UNDER_KEY_A)],
+    );
     let zip_path = root.join("legacy-linux.zip");
     build_zip(
         &zip_path,
@@ -431,7 +454,11 @@ fn restore_leaves_key_and_database_owner_only() {
     // A kept local key that was readable by others is tightened too.
     let (root2, data2, db2) = layout("restore_modes_local");
     write_key(&data2, &KEY_A);
-    fs::set_permissions(data2.join("vault/vault.key"), fs::Permissions::from_mode(0o644)).unwrap();
+    fs::set_permissions(
+        data2.join("vault/vault.key"),
+        fs::Permissions::from_mode(0o644),
+    )
+    .unwrap();
     let zip2 = root2.join("b.zip");
     build_zip(&zip2, &[(DB_FILENAME, &backup_db)]);
     restore_full_backup(&data2, &db2, &zip2).unwrap();
@@ -459,7 +486,10 @@ fn restore_refuses_a_backup_whose_database_is_not_sqlite_and_changes_nothing() {
     let err = restore_full_backup(&data, &db, &zip_path).unwrap_err();
 
     assert!(err.contains("database"), "{err}");
-    assert_eq!(read_setting(&db.join(DB_FILENAME), "shop_name").as_deref(), Some("Live"));
+    assert_eq!(
+        read_setting(&db.join(DB_FILENAME), "shop_name").as_deref(),
+        Some("Live")
+    );
     assert_eq!(fs::read(data.join("images/logo.png")).unwrap(), b"OLD-PNG");
     assert_eq!(fs::read(data.join("vault/vault.key")).unwrap(), KEY_A);
     for dir in [&data, &db] {
@@ -524,7 +554,10 @@ fn pre_restore_snapshots_are_owner_only() {
     make_db(&db.join(DB_FILENAME), &[("shop_name", "Live")]);
     let zip_path = root.join("legacy.zip");
     let backup_db = db_bytes(&[("shop_name", "Restored")]);
-    build_zip(&zip_path, &[(DB_FILENAME, &backup_db), ("vault/vault.key", &KEY_A)]);
+    build_zip(
+        &zip_path,
+        &[(DB_FILENAME, &backup_db), ("vault/vault.key", &KEY_A)],
+    );
 
     restore_full_backup(&data, &db, &zip_path).unwrap();
 
@@ -537,4 +570,51 @@ fn pre_restore_snapshots_are_owner_only() {
         .expect("database snapshot dir")
         .path();
     assert_eq!(mode(&db_snapshot), 0o700);
+}
+
+// ── Rollback reporting ───────────────────────────────────────────────────────
+
+#[test]
+fn rollback_restores_snapshots_and_reports_success() {
+    let root = temp_root("rollback_ok");
+    let live = root.join("live.txt");
+    let snapshot = root.join("snap.txt");
+    let created = root.join("new.txt");
+    fs::write(&live, b"NEW").unwrap();
+    fs::write(&snapshot, b"OLD").unwrap();
+    fs::write(&created, b"ADDED").unwrap();
+    let applied = AppliedSwap {
+        overwritten: vec![(live.clone(), snapshot.clone())],
+        created: vec![created.clone()],
+    };
+
+    assert!(applied.roll_back().is_empty());
+    assert_eq!(fs::read(&live).unwrap(), b"OLD");
+    assert!(!created.exists());
+}
+
+#[test]
+fn rollback_that_cannot_restore_a_file_says_so_and_keeps_the_live_copy() {
+    let root = temp_root("rollback_fail");
+    let live = root.join("live.txt");
+    fs::write(&live, b"NEW").unwrap();
+    let applied = AppliedSwap {
+        overwritten: vec![(live.clone(), root.join("missing-snapshot.txt"))],
+        created: vec![],
+    };
+
+    let failures = applied.roll_back();
+
+    assert_eq!(failures.len(), 1, "{failures:?}");
+    // The file in place is not deleted just because its snapshot is gone.
+    assert_eq!(fs::read(&live).unwrap(), b"NEW");
+
+    let msg = rollback_error("disk full", &failures, &root.join("backups/pre-restore-1"));
+    assert!(msg.contains("disk full"), "{msg}");
+    assert!(msg.contains("could not be fully rolled back"), "{msg}");
+    assert!(msg.contains("pre-restore-1"), "{msg}");
+    assert_eq!(
+        rollback_error("disk full", &[], &root),
+        "Restore failed and was rolled back: disk full"
+    );
 }
