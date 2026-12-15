@@ -1,3 +1,4 @@
+mod backup_security;
 mod cloud_backup;
 mod imap;
 #[cfg(target_os = "linux")]
@@ -72,14 +73,54 @@ fn export_full_backup(app: tauri::AppHandle, destination: String) -> Result<(), 
 }
 
 /// Archive layout: everything under `app_data` keeps its relative path, and
-/// the database files sit at the archive root. On Windows/macOS that is where
-/// they already are; on Linux they are added from `db_dir`. Archives are
-/// therefore the same on every platform.
+/// the database sits at the archive root as a single self-contained file (a
+/// `VACUUM INTO` snapshot, so no -wal/-shm). Archives are therefore the same
+/// on every platform.
+///
+/// The credential vault key (`vault/`) is never included (GHSA-72fj-j5w2-7m8m):
+/// a backup file alone must not be able to decrypt stored credentials. The
+/// zip is created owner-only on Unix and removed again if writing fails.
 fn write_full_backup(app_data: &Path, db_dir: &Path, destination: &Path) -> Result<(), String> {
-    let separate_db_dir = !is_same_dir(app_data, db_dir);
+    let result = write_full_backup_inner(app_data, db_dir, destination);
+    if result.is_err() {
+        let _ = fs::remove_file(destination);
+    }
+    result
+}
 
-    let dest_file =
-        fs::File::create(destination).map_err(|e| format!("Failed to create zip file: {}", e))?;
+/// True for AppData-relative paths a full backup must not contain.
+fn excluded_from_full_backup(relative_str: &str) -> bool {
+    let first = relative_str.split('/').next().unwrap_or("");
+    relative_str.is_empty()
+        || relative_str.starts_with("backups")
+        || relative_str.starts_with(".restore-staging")
+        || relative_str.starts_with(".pre-restore-")
+        || relative_str.starts_with(".backup-snapshot-")
+        || first == backup_security::VAULT_DIR
+        // The database is added below from a consistent snapshot. With a
+        // separate database directory (Linux), a database-named file in
+        // AppData is a stale copy the app never reads.
+        || DB_FILES.contains(&relative_str)
+}
+
+fn write_full_backup_inner(
+    app_data: &Path,
+    db_dir: &Path,
+    destination: &Path,
+) -> Result<(), String> {
+    // Snapshot first so a database problem fails before anything is written.
+    let live_db = db_dir.join(DB_FILENAME);
+    let snapshot = if live_db.is_file() {
+        let dir = backup_security::SnapshotDir::create(db_dir)?;
+        let path = dir.0.join(DB_FILENAME);
+        backup_security::snapshot_sqlite(&live_db, &path)?;
+        Some((dir, path))
+    } else {
+        None
+    };
+
+    let dest_file = backup_security::create_private_file(destination)
+        .map_err(|e| format!("Failed to create zip file: {}", e))?;
     let mut zip = zip::ZipWriter::new(dest_file);
     let options = zip::write::SimpleFileOptions::default()
         .compression_method(zip::CompressionMethod::Deflated);
@@ -93,18 +134,7 @@ fn write_full_backup(app_data: &Path, db_dir: &Path, destination: &Path) -> Resu
             .strip_prefix(app_data)
             .map_err(|e| format!("Path error: {}", e))?;
         let relative_str = relative.to_string_lossy().replace('\\', "/");
-
-        // Skip the empty root, the backups directory and restore working dirs.
-        if relative_str.is_empty()
-            || relative_str.starts_with("backups")
-            || relative_str.starts_with(".restore-staging")
-            || relative_str.starts_with(".pre-restore-")
-        {
-            continue;
-        }
-        // With a separate database directory, a database-named file in AppData
-        // is a stale copy the app never reads; the live one is added below.
-        if separate_db_dir && DB_FILES.contains(&relative_str.as_str()) {
+        if excluded_from_full_backup(&relative_str) {
             continue;
         }
 
@@ -116,13 +146,8 @@ fn write_full_backup(app_data: &Path, db_dir: &Path, destination: &Path) -> Resu
         }
     }
 
-    if separate_db_dir {
-        for name in DB_FILES {
-            let path = db_dir.join(name);
-            if path.is_file() {
-                add_file_to_zip(&mut zip, name, &path, options)?;
-            }
-        }
+    if let Some((_dir, path)) = &snapshot {
+        add_file_to_zip(&mut zip, DB_FILENAME, path, options)?;
     }
 
     zip.finish()
@@ -538,6 +563,9 @@ pub fn run() {
 }
 
 #[cfg(test)]
+mod backup_security_tests;
+
+#[cfg(test)]
 mod backup_restore_tests {
     use super::*;
     use std::sync::atomic::{AtomicUsize, Ordering};
@@ -751,6 +779,40 @@ mod backup_restore_tests {
         out
     }
 
+    /// A real (synthetic) SQLite database whose `settings` table holds `marker`.
+    fn make_marker_db(path: &Path, marker: &str) {
+        let conn = rusqlite::Connection::open(path).unwrap();
+        conn.execute_batch(
+            "CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);",
+        )
+        .unwrap();
+        conn.execute(
+            "INSERT OR REPLACE INTO settings (key, value) VALUES ('marker', ?1)",
+            [marker],
+        )
+        .unwrap();
+    }
+
+    fn read_marker(path: &Path) -> String {
+        let conn = rusqlite::Connection::open_with_flags(
+            path,
+            rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY,
+        )
+        .unwrap();
+        conn.query_row("SELECT value FROM settings WHERE key = 'marker'", [], |r| {
+            r.get(0)
+        })
+        .unwrap()
+    }
+
+    /// Bytes of a synthetic database holding `marker`, for building archives.
+    fn marker_db_bytes(marker: &str) -> Vec<u8> {
+        let dir = unique_temp_dir("marker_db");
+        let path = dir.join("m.db");
+        make_marker_db(&path, marker);
+        fs::read(&path).unwrap()
+    }
+
     /// AppData and a separate database dir, as on Linux.
     fn linux_layout(tag: &str) -> (PathBuf, PathBuf, PathBuf) {
         let root = unique_temp_dir(tag);
@@ -770,16 +832,16 @@ mod backup_restore_tests {
         fs::write(data.join("backups/old.db"), b"SKIP").unwrap();
         // A stale copy in AppData must not shadow the live database.
         fs::write(data.join(DB_FILENAME), b"STALE").unwrap();
-        fs::write(db.join(DB_FILENAME), b"LIVE").unwrap();
-        fs::write(db.join("embroidery_shop.db-wal"), b"WAL").unwrap();
+        make_marker_db(&db.join(DB_FILENAME), "LIVE");
 
         let zip_path = root.join("backup.zip");
         write_full_backup(&data, &db, &zip_path).unwrap();
 
         let names = zip_names(&zip_path);
         assert_eq!(names.iter().filter(|n| *n == DB_FILENAME).count(), 1);
-        assert_eq!(zip_read(&zip_path, DB_FILENAME), b"LIVE");
-        assert_eq!(zip_read(&zip_path, "embroidery_shop.db-wal"), b"WAL");
+        let extracted = root.join("extracted.db");
+        fs::write(&extracted, zip_read(&zip_path, DB_FILENAME)).unwrap();
+        assert_eq!(read_marker(&extracted), "LIVE");
         assert_eq!(zip_read(&zip_path, "images/logo.png"), b"PNG");
         assert!(!names.iter().any(|n| n.starts_with("backups")), "{names:?}");
     }
@@ -789,7 +851,7 @@ mod backup_restore_tests {
         let root = unique_temp_dir("export_same");
         let data = root.join("app");
         fs::create_dir_all(data.join("images")).unwrap();
-        fs::write(data.join(DB_FILENAME), b"LIVE").unwrap();
+        make_marker_db(&data.join(DB_FILENAME), "LIVE");
         fs::write(data.join("images/logo.png"), b"PNG").unwrap();
 
         let zip_path = root.join("backup.zip");
@@ -797,7 +859,9 @@ mod backup_restore_tests {
 
         let names = zip_names(&zip_path);
         assert_eq!(names.iter().filter(|n| *n == DB_FILENAME).count(), 1);
-        assert_eq!(zip_read(&zip_path, DB_FILENAME), b"LIVE");
+        let extracted = root.join("extracted.db");
+        fs::write(&extracted, zip_read(&zip_path, DB_FILENAME)).unwrap();
+        assert_eq!(read_marker(&extracted), "LIVE");
         assert_eq!(zip_read(&zip_path, "images/logo.png"), b"PNG");
     }
 
@@ -805,7 +869,7 @@ mod backup_restore_tests {
     fn backup_round_trips_database_with_separate_dirs() {
         let (root, data, db) = linux_layout("roundtrip_src");
         fs::write(data.join("images/logo.png"), b"PNG").unwrap();
-        fs::write(db.join(DB_FILENAME), b"SHOP-DATA").unwrap();
+        make_marker_db(&db.join(DB_FILENAME), "SHOP-DATA");
         let zip_path = root.join("backup.zip");
         write_full_backup(&data, &db, &zip_path).unwrap();
 
@@ -813,7 +877,7 @@ mod backup_restore_tests {
         let (_r2, data2, db2) = linux_layout("roundtrip_dst");
         restore_full_backup(&data2, &db2, &zip_path).unwrap();
 
-        assert_eq!(fs::read(db2.join(DB_FILENAME)).unwrap(), b"SHOP-DATA");
+        assert_eq!(read_marker(&db2.join(DB_FILENAME)), "SHOP-DATA");
         assert_eq!(fs::read(data2.join("images/logo.png")).unwrap(), b"PNG");
         assert!(
             !data2.join(DB_FILENAME).exists(),
