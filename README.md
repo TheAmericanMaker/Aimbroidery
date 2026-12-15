@@ -36,7 +36,7 @@ The application is customer-facing as **Aimbroidery**; `shop-tools` is the inter
 - **Thread inventory** — Track spool stock by brand, color code, quantity, cost
 - **Low stock alerts** — Configurable minimum thresholds with dashboard warnings
 - **Thread usage linking** — Availability indicators (green/yellow/red) on order line items
-- **Pantone color support** — Built-in Pantone TCX-to-hex lookup (~200+ colors) alongside Isacord and Madeira databases
+- **Approximate Pantone® TCX matches (screen approximations, not official Pantone values)** — Enter a TCX code to suggest a display swatch.
 - **Pick from inventory** — Thread profile editor pulls colors directly from stock with search and availability indicators
 
 ### Polish & Quality of Life
@@ -47,7 +47,7 @@ The application is customer-facing as **Aimbroidery**; `shop-tools` is the inter
 - **Applique support** — Decoration type field (embroidery/applique/both) with applique-specific pricing (letter/number/nameplate rates, per-color pricing, digitizing surcharge)
 - **QR codes on job sheets** — Scannable by USB barcode readers for instant order lookup
 - **Design file preview** — DST/PES/JEF/EXP stitch files render as SVG thumbnails showing stitch paths with color changes
-- **Thread color auto-lookup** — Built-in Isacord, Madeira, and Pantone color databases auto-populate hex swatches from brand + code
+- **Thread color auto-lookup** — Isacord and Madeira lookups populate swatches from brand and code; the Pantone® TCX lookup suggests approximate screen colors.
 - **Email integration** — Send design proofs and order status notifications via built-in SMTP or your email client with configurable email templates
 - **Email mailbox** — Full IMAP mailbox: view, read, compose, reply, delete emails from any provider (Gmail, Outlook, Yahoo, custom). Attachment send/receive. Three-panel UI with folder navigation
 - **Auto-backup** — Configurable daily/weekly SQLite backup with auto-pruning
@@ -115,6 +115,12 @@ The application is customer-facing as **Aimbroidery**; `shop-tools` is the inter
 - **AI task planner** — Daily and weekly planning, dependencies, recurrence, AI assignment, and background task execution
 - **Customer portal** — Embedded portal server for order status, proof approval, invoice access, and an owner mobile dashboard
 - **Accounting export** — CSV and IIF export for QuickBooks Desktop and other accounting software (live QuickBooks Online sync is a roadmap item)
+
+PANTONE® is a registered trademark of Pantone LLC. Aimbroidery is not affiliated with or endorsed by Pantone.
+
+## How It Was Built
+
+James Sesler designed, specified, and reviewed Aimbroidery, and is responsible for its testing and releases. He built it at his mother’s request for her embroidery shop, where it’s used daily. AI coding agents wrote much of the implementation. Changes are checked with TypeScript, Vitest, Rust checks, Clippy, and Rust tests; release builds run for Linux, macOS, and Windows.
 
 ## Who Is This For?
 

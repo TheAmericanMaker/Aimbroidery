@@ -1,6 +1,6 @@
 [package]
 name = "shop-tools"
-version = "1.1.3"
+version = "1.1.4"
 description = "Aimbroidery — Embroidery shop management software"
 authors = ["TheAmericanMaker"]
 license = "Apache-2.0"

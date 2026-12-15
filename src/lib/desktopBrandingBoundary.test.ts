@@ -34,7 +34,7 @@ describe("desktop product metadata", () => {
     const config = JSON.parse(read("src-tauri/tauri.conf.json")) as { version: string };
     const cargo = read("src-tauri/Cargo.toml");
 
-    expect(packageJson.version).toBe("1.1.3");
+    expect(packageJson.version).toBe("1.1.4");
     expect(config.version).toBe(packageJson.version);
     expect(cargo).toContain(`version = "${packageJson.version}"`);
   });

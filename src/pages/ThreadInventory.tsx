@@ -593,10 +593,11 @@ export function ThreadInventory() {
                 className="w-full h-[34px] border border-border rounded cursor-pointer" />
             </div>
           </div>
+          <p className="text-xs text-text-muted">Approximate Pantone® TCX matches (screen approximations, not official Pantone values). PANTONE® is a registered trademark of Pantone LLC. Aimbroidery is not affiliated with or endorsed by Pantone.</p>
           {/* Pantone row */}
           <div className="grid grid-cols-4 gap-3 mb-3">
             <div>
-              <label className="block text-xs font-medium mb-1">Pantone TCX Code</label>
+              <label className="block text-xs font-medium mb-1">Pantone® TCX code</label>
               <input
                 type="text"
                 value={form.pantone_code}
@@ -614,7 +615,7 @@ export function ThreadInventory() {
             <div className="col-span-3 flex items-end pb-1">
               {form.pantone_code && lookupPantoneColor(form.pantone_code) ? (
                 <span className="text-xs text-success flex items-center gap-1">
-                  <Wand2 size={12} /> Pantone match found — hex auto-filled
+                  <Wand2 size={12} /> Approximate Pantone® TCX match — swatch filled
                 </span>
               ) : form.pantone_code ? (
                 <span className="text-xs text-text-muted">Pantone code stored — not in lookup table, set hex manually if needed</span>

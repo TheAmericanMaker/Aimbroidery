@@ -257,7 +257,8 @@ const sections: Section[] = [
         <ul className="list-disc list-inside space-y-1 ml-2">
           <li>Track thread spools by brand, color code/name, quantity, spool size, cost, supplier, location, and minimum stock.</li>
           <li>Track stabilizer, bobbins, needles, appliqué material, blank garments, and other supplies by unit.</li>
-          <li>Isacord, Madeira, and Pantone lookups help populate consistent color swatches.</li>
+          <li>Isacord and Madeira lookups help populate color swatches. Approximate Pantone® TCX matches are screen approximations, not official Pantone values.</li>
+          <li>PANTONE® is a registered trademark of Pantone LLC. Aimbroidery is not affiliated with or endorsed by Pantone.</li>
           <li>Every adjustment records a reason in the <GuideLink to="/inventory-log">Inventory Activity Log</GuideLink>.</li>
         </ul>
         <h4 className="font-semibold text-sm">Consumption and replenishment</h4>
