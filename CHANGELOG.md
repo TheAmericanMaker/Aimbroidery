@@ -2,6 +2,28 @@
 
 ## [Unreleased]
 
+## [1.1.4] - Unreleased
+
+### Security
+- New full backups omit the local credential key. On a different machine, re-enter any credentials the restore reports as unreadable. Legacy full backups can still be restored; keep those archives private.
+- The local PostgreSQL password is encrypted in the credential vault. Existing local settings are migrated on startup without syncing the password to the hosted vault.
+
+### Changed
+- Full backups take a consistent SQLite snapshot, including committed changes still in the write-ahead log. Restored database and key files have owner-only permissions on Unix.
+- Pantone® TCX swatches are described as screen approximations, not official Pantone values.
+
+### Fixed
+- **Linux: backups now include the shop database (#25).** On Linux the database lives in `~/.config/com.huginnindustries.bobbinboss/`, but every backup path looked in `~/.local/share/…`. As a result:
+  - **Full backup** zips contained images, designs and settings but **no database**, and restoring one put any database it contained where the app never reads it.
+  - **Back Up Now / automatic backups** and **Export Database** failed.
+  - **Cloud backup** upload failed, and cloud restore wrote to the wrong place.
+  - The **customer portal** couldn't open the database.
+
+  All of these now use the database's real location. Full backups have the same layout on every platform, and old backups still restore. **Linux users: make a fresh full backup after updating.** Windows and macOS were not affected.
+
+  Older Linux full backups normally have no database, and restoring one leaves your current database alone. The exception is a Linux backup taken after a cloud restore, or after restoring a Windows/macOS backup: it may contain an outdated database, and restoring it now replaces the current one. On Linux, the replaced database is kept in `~/.config/com.huginnindustries.bobbinboss/.pre-restore-<timestamp>/`.
+- Restoring a backup that contains the database now moves aside any leftover SQLite WAL/SHM files from the current database, so SQLite can't replay a stale log onto the restored data. They are kept in the pre-restore snapshot.
+
 ## [1.1.3] - 2026-12-12
 
 ### Security

@@ -92,12 +92,14 @@ The rebuild after `cargo clean` takes several minutes since all crates recompile
 
 ### App opens but shows no data / empty state
 
-The SQLite database is stored in AppData, separate from the build. It should persist across recompiles. If data appears missing, it may be a race condition in the DB initialization — check the browser dev console (right-click in the app window → Inspect → Console) for errors.
+The SQLite database is stored in the OS app config folder (the same as AppData on Windows and macOS; `~/.config/…` on Linux), separate from the build. It should persist across recompiles. If data appears missing, it may be a race condition in the DB initialization — check the browser dev console (right-click in the app window → Inspect → Console) for errors.
 
-Database location on Windows:
+Database location:
 
 ```
-C:\Users\<username>\AppData\Roaming\com.huginnindustries.bobbinboss\embroidery_shop.db
+Windows: C:\Users\<username>\AppData\Roaming\com.huginnindustries.bobbinboss\embroidery_shop.db
+macOS:   ~/Library/Application Support/com.huginnindustries.bobbinboss/embroidery_shop.db
+Linux:   ~/.config/com.huginnindustries.bobbinboss/embroidery_shop.db
 ```
 
 ### Build is slow
@@ -132,6 +134,14 @@ First builds compile 456+ Rust crates and take several minutes. This is normal. 
 The app uses SQLite via `@tauri-apps/plugin-sql`. The database file lives in the OS app data directory, not in the project folder.
 
 **Windows:** `C:\Users\<username>\AppData\Roaming\com.huginnindustries.bobbinboss\`
+
+**macOS:** `~/Library/Application Support/com.huginnindustries.bobbinboss/`
+
+**Linux:** two folders. tauri-plugin-sql opens the database relative to the app *config* dir, and everything else uses the app *data* dir:
+- `~/.config/com.huginnindustries.bobbinboss/`: `embroidery_shop.db` and its `-wal`/`-shm` files
+- `~/.local/share/com.huginnindustries.bobbinboss/`: everything below except the database
+
+Code that copies or replaces the database must use `database_dir()` (Rust) or `getDatabaseFilePath()` (TypeScript), never the app data dir.
 
 Files stored there:
 - `embroidery_shop.db` — the main database
@@ -274,11 +284,20 @@ The encryption key is stored separately from the database at:
 
 ```
 Windows: C:\Users\<username>\AppData\Roaming\com.huginnindustries.bobbinboss\vault\vault.key
+macOS:   ~/Library/Application Support/com.huginnindustries.bobbinboss/vault/vault.key
+Linux:   ~/.local/share/com.huginnindustries.bobbinboss/vault/vault.key
 ```
 
 The key is generated automatically on first run. Encrypted values in the database are prefixed with `enc:v1:` so they're easy to identify. Any existing plaintext credentials are auto-migrated to encrypted form on app startup.
 
 If you need to reset encryption (e.g., moving a database to a new machine), delete `vault.key` — a new key will be generated, but previously encrypted values will be unreadable and will need to be re-entered.
+
+**Full backups and the key (since 1.1.4).** Full Export leaves `vault/` out of the zip, so a backup file alone cannot decrypt the stored credentials (GHSA-72fj-j5w2-7m8m). The zip is created owner-only (`0600`) on Linux/macOS. On restore (`src-tauri/src/backup_security.rs`):
+
+- New backups carry no key, so this computer's key is kept and restoring on the same computer keeps every credential working.
+- Credentials in the restored database that the key in effect can't decrypt are listed in the restore report and shown to the user to re-enter. Their stored values are left unchanged, and `credentialVault` reads them as "not set".
+- Older backups (1.1.3 and earlier) that contain `vault/vault.key` still restore: their key is applied together with their database (the replaced key is kept in `backups/pre-restore-<ts>/vault/`), ignored if the backup has no database and this computer already has a key, and installed if this computer has none.
+- The restored database and key are set to `0600` (`vault/` to `0700`) on Linux/macOS.
 
 ---
 

@@ -9,6 +9,8 @@
  *
  * Resolves D4.2 (cloud vault), D4.3 (SMTP password), D4.4 (AI keys), and
  * D4.5 (backup passphrase) — sensitive credentials are encrypted at rest.
+ * Local-only secrets (LOCAL_ONLY_KEYS, e.g. the PostgreSQL password) are
+ * encrypted the same way but are never synced to the hosted vault.
  *
  * Usage: drop-in replacement for settingsRepo.get/set for sensitive keys.
  *   import { credentialVault } from "./credentialVault";
@@ -52,6 +54,19 @@ const VAULT_ELIGIBLE_KEYS = new Set([
 ]);
 
 /**
+ * Secrets that are encrypted in the local vault exactly like
+ * VAULT_ELIGIBLE_KEYS but are never sent to, read from, or deleted in the
+ * hosted vault. The self-managed PostgreSQL password protects the shop's own
+ * network database and has no business leaving the workstation.
+ */
+const LOCAL_ONLY_KEYS = new Set([
+  "db_pg_password",
+]);
+
+/** Every key that is encrypted at rest in the local settings table. */
+const ENCRYPTED_KEYS = new Set([...VAULT_ELIGIBLE_KEYS, ...LOCAL_ONLY_KEYS]);
+
+/**
  * Mapping from local settings key names to the hosted vault's key names.
  * Translation happens only at the cloud sync boundary, so all local reads and
  * writes keep using the original key names.
@@ -74,19 +89,24 @@ async function isCloudVaultAvailable(): Promise<boolean> {
  * Retrieve a credential value.
  *
  * Reads from local settings and decrypts transparently. Handles both
- * encrypted (`enc:v1:...`) and legacy plaintext values.
+ * encrypted (`enc:v1:...`) and legacy plaintext values. Returns null for an
+ * encrypted value this computer's key can't decrypt.
  */
 async function get(key: string): Promise<string | null> {
   const stored = await settingsRepo.get(key);
   if (!stored) return null;
 
-  // Decrypt if this is a vault-eligible key (may be encrypted or legacy plaintext)
-  if (VAULT_ELIGIBLE_KEYS.has(key)) {
+  // Decrypt if this is an encrypted key (may be encrypted or legacy plaintext)
+  if (ENCRYPTED_KEYS.has(key)) {
     try {
       return await decryptLocal(stored);
     } catch (err) {
-      console.warn(`[credentialVault] Decryption failed for ${key}, returning raw:`, err);
-      return stored; // Fallback: return as-is (may be legacy plaintext)
+      // decryptLocal returns legacy plaintext as-is, so this is an `enc:v1:`
+      // value this computer's key can't decrypt (e.g. restored from a full
+      // backup made on another computer). Treat it as not set so the user
+      // re-enters it; never hand out the ciphertext as the credential.
+      console.warn(`[credentialVault] Could not decrypt ${key}; it needs to be re-entered:`, err);
+      return null;
     }
   }
 
@@ -95,17 +115,19 @@ async function get(key: string): Promise<string | null> {
 
 /**
  * Retrieve multiple credential values at once, decrypting vault-eligible keys.
+ * Encrypted values this computer's key can't decrypt are left out.
  */
 async function getMultiple(keys: string[]): Promise<Record<string, string>> {
   const raw = await settingsRepo.getMultiple(keys);
   const result: Record<string, string> = {};
 
   for (const [key, value] of Object.entries(raw)) {
-    if (VAULT_ELIGIBLE_KEYS.has(key) && value) {
+    if (ENCRYPTED_KEYS.has(key) && value) {
       try {
         result[key] = await decryptLocal(value);
       } catch {
-        result[key] = value; // Fallback to raw
+        // Undecryptable `enc:v1:` value: leave it out (reads as not set).
+        console.warn(`[credentialVault] Could not decrypt ${key}; it needs to be re-entered`);
       }
     } else {
       result[key] = value;
@@ -125,7 +147,7 @@ async function set(key: string, value: string): Promise<void> {
   // Encrypt vault-eligible keys before local storage.
   // Throw on failure rather than silently persisting plaintext. (fixes D2.1)
   let storedValue = value;
-  if (VAULT_ELIGIBLE_KEYS.has(key) && value) {
+  if (ENCRYPTED_KEYS.has(key) && value) {
     try {
       storedValue = await encryptLocal(value);
     } catch (err) {
@@ -159,7 +181,7 @@ async function setMultiple(entries: Record<string, string>): Promise<void> {
   // Encrypt vault-eligible entries
   const toStore: Record<string, string> = {};
   for (const [key, value] of Object.entries(entries)) {
-    if (VAULT_ELIGIBLE_KEYS.has(key) && value) {
+    if (ENCRYPTED_KEYS.has(key) && value) {
       try {
         toStore[key] = await encryptLocal(value);
       } catch (err) {
@@ -278,10 +300,13 @@ async function syncToCloud(): Promise<{ synced: number; keys: string[] }> {
  * Migrate any plaintext vault-eligible credentials to encrypted form.
  *
  * Call once at app startup. Safe to call repeatedly — already-encrypted
- * values are skipped.
+ * values are skipped. Each value is replaced in place by its ciphertext with a
+ * single write, so the plaintext is cleared in the same step. If encryption
+ * fails (e.g. the vault key cannot be created or read), nothing is written
+ * and the legacy value is left untouched for the next launch to retry.
  */
 async function migrateToEncrypted(): Promise<{ migrated: number; keys: string[] }> {
-  const keys = Array.from(VAULT_ELIGIBLE_KEYS);
+  const keys = Array.from(ENCRYPTED_KEYS);
   const values = await settingsRepo.getMultiple(keys);
 
   const migratedKeys: string[] = [];
@@ -329,4 +354,5 @@ export const credentialVault = {
   init,
   isCloudVaultAvailable,
   VAULT_ELIGIBLE_KEYS,
+  LOCAL_ONLY_KEYS,
 };

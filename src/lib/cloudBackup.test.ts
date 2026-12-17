@@ -22,6 +22,7 @@ vi.mock("./repositories", () => ({
 
 vi.mock("@tauri-apps/api/path", () => ({
   appDataDir: vi.fn().mockResolvedValue("/mock/appdata"),
+  appConfigDir: vi.fn().mockResolvedValue("/mock/appconfig"),
   join: vi.fn((...parts: string[]) => Promise.resolve(parts.join("/"))),
 }));
 
@@ -188,6 +189,21 @@ describe("uploadCloudBackup", () => {
     const result = await uploadCloudBackup();
     expect(result.success).toBe(false);
     expect(result.message).toContain("not configured");
+  });
+
+  it("uploads the database from the app config dir (issue #25)", async () => {
+    mockSettingsRepo.getMultiple.mockResolvedValue({
+      cloud_backup_bucket: "b",
+      cloud_backup_access_key: "ak",
+      cloud_backup_secret_key: "sk",
+      cloud_backup_passphrase: "pp",
+    });
+    mockInvoke.mockResolvedValue({ success: true, message: "ok", object_key: "k", size_bytes: 1 });
+    await uploadCloudBackup();
+    expect(mockInvoke).toHaveBeenCalledWith(
+      "cloud_backup_upload",
+      expect.objectContaining({ dbPath: expect.stringMatching(/^\/mock\/appconfig\/.+\.db$/) }),
+    );
   });
 });
 
