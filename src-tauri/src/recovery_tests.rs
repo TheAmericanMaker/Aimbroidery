@@ -34,6 +34,52 @@ fn changed_manifest(bytes: &[u8], change: impl FnOnce(&mut Manifest)) -> Vec<u8>
 }
 
 #[test]
+fn business_logo_is_recovered_or_reported_without_rewriting_other_settings() {
+    for present in [true, false] {
+        let temp = fixture();
+        let logo = "images/shop-logo.png";
+        let db = Connection::open(temp.0.join("snapshot.db")).unwrap();
+        for key in ["business_logo_path", "business_name"] {
+            db.execute(
+                "INSERT OR REPLACE INTO settings(key, value) VALUES (?1, ?2)",
+                [key, logo],
+            )
+            .unwrap();
+        }
+        drop(db);
+        if present {
+            fs::create_dir_all(temp.0.join("images")).unwrap();
+            fs::write(temp.0.join(logo), b"incoming logo").unwrap();
+        }
+        let bytes = build(&temp.0).unwrap();
+        let coverage = Package::parse(&bytes).unwrap().coverage();
+        assert_eq!(coverage.included, if present { 2 } else { 1 });
+        assert_eq!(coverage.missing.iter().any(|p| p == logo), !present);
+        let target = temp.0.join("target");
+        fs::create_dir_all(target.join("images")).unwrap();
+        fs::write(target.join(logo), b"previous logo").unwrap();
+        let live = Connection::open(target.join(DB_FILENAME)).unwrap();
+        live.execute_batch("PRAGMA journal_mode=WAL; CREATE TABLE marker(v)")
+            .unwrap();
+        apply_download(&Download(bytes), &target, &target).unwrap();
+        let setting = |key: &str| {
+            live.query_row("SELECT value FROM settings WHERE key=?1", [key], |row| {
+                row.get::<_, String>(0)
+            })
+            .unwrap()
+        };
+        let restored = setting("business_logo_path");
+        assert!(restored.starts_with("recovered-"));
+        assert_eq!(setting("business_name"), logo);
+        assert_eq!(fs::read(target.join(logo)).unwrap(), b"previous logo");
+        assert_eq!(target.join(&restored).exists(), present);
+        if present {
+            assert_eq!(fs::read(target.join(restored)).unwrap(), b"incoming logo");
+        }
+    }
+}
+
+#[test]
 fn refuses_a_stitch_file_that_changed_after_import() {
     let temp = fixture();
     fs::write(temp.0.join("designs/2/cup.pes"), b"wrong version").unwrap();

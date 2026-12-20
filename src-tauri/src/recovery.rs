@@ -74,12 +74,14 @@ impl Content {
     }
 }
 
-// The same four columns are used for collection, cross-checking and rebasing.
-const LINKS: [(&str, &str, &str); 4] = [
-    ("images", "file_path", "file_hash"),
-    ("design_files", "file_path", "file_hash"),
-    ("design_approvals", "proof_file_path", "NULL"),
-    ("sew_outs", "photo_path", "NULL"),
+// Table, path, recorded hash and row filter for collection, validation and
+// rebasing. A logo is stored directly in settings, not in the images table.
+const LINKS: [(&str, &str, &str, &str); 5] = [
+    ("images", "file_path", "file_hash", "TRUE"),
+    ("design_files", "file_path", "file_hash", "TRUE"),
+    ("design_approvals", "proof_file_path", "NULL", "TRUE"),
+    ("sew_outs", "photo_path", "NULL", "TRUE"),
+    ("settings", "value", "NULL", "key='business_logo_path'"),
 ];
 
 type References = BTreeMap<String, Option<String>>;
@@ -90,8 +92,9 @@ fn sql_error(err: rusqlite::Error) -> String {
 
 fn references(db: &Connection) -> Result<References, String> {
     let mut refs = References::new();
-    for (table, column, hash) in LINKS {
-        let query = format!("SELECT {column}, {hash} FROM {table} WHERE {column} IS NOT NULL");
+    for (table, column, hash, filter) in LINKS {
+        let query =
+            format!("SELECT {column}, {hash} FROM {table} WHERE {filter} AND {column} IS NOT NULL");
         let mut stmt = db.prepare(&query).map_err(sql_error)?;
         let mut rows = stmt.query([]).map_err(sql_error)?;
         while let Some(row) = rows.next().map_err(sql_error)? {
@@ -364,10 +367,10 @@ impl<'a> Package<'a> {
                 .and_then(|d| d.sync_all())
                 .map_err(file_error)?;
         }
-        for (table, column, _) in LINKS {
+        for (table, column, _, filter) in LINKS {
             let sql = format!(
                 "UPDATE {table} SET {column}=(SELECT target FROM temp.remap WHERE original={table}.{column})
-                 WHERE {column} COLLATE BINARY IN (SELECT original FROM temp.remap)"
+                 WHERE {filter} AND {column} COLLATE BINARY IN (SELECT original FROM temp.remap)"
             );
             tx.execute(&sql, []).map_err(sql_error)?;
         }
