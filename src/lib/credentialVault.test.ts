@@ -50,6 +50,17 @@ beforeEach(() => {
 });
 
 describe("credentialVault.get", () => {
+  it("encrypts the AWS profile selection only on this workstation and never syncs it", async () => {
+    const key = "cloud_backup_aws_profile";
+    expect(credentialVault.VAULT_ELIGIBLE_KEYS.has(key)).toBe(false);
+    expect(credentialVault.LOCAL_ONLY_KEYS.has(key)).toBe(true);
+    localEncryption.encryptLocal.mockResolvedValueOnce("enc:v1:protected");
+    await credentialVault.setMultiple({ [key]: "shop-test" });
+    expect(settingsRepo.setMultiple).toHaveBeenCalledWith({ [key]: "enc:v1:protected" });
+    settingsRepo.getMultiple.mockResolvedValueOnce({ [key]: FOREIGN });
+    expect(await credentialVault.getMultiple([key])).toEqual({});
+  });
+
   it("returns null, not the ciphertext, for a value this computer's key can't decrypt", async () => {
     settingsRepo.get.mockResolvedValue(FOREIGN);
     await expect(credentialVault.get("smtp_password")).resolves.toBeNull();

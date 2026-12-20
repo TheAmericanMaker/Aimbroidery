@@ -1675,7 +1675,8 @@ export function Settings() {
                 ))}
               </div>
               <p className="text-xs text-text-muted mt-1">
-                Backups are stored in the app data folder (up to 10 kept automatically)
+                Local SQLite only, not PostgreSQL. Up to 10 copies are kept on this computer.
+                Database copies can miss recent changes. Use Full Export (Zip) for recovery.
               </p>
             </div>
 
@@ -1719,7 +1720,8 @@ export function Settings() {
                   setBackupAttention(false);
                   try {
                     const name = await createBackup();
-                    setBackupResult(`Backup created: ${name}`);
+                    setBackupAttention(true);
+                    setBackupResult(`Local SQLite copy: ${name}. It may omit recent changes and does not include artwork or stitch files.`);
                     const t = await getLastBackupTime();
                     setLastBackup(t);
                   } catch (err) {
@@ -1740,7 +1742,10 @@ export function Settings() {
                   setBackupAttention(false);
                   try {
                     const success = await exportBackup();
-                    if (success) setBackupResult("Database exported successfully");
+                    if (success) {
+                      setBackupAttention(true);
+                      setBackupResult("Local SQLite file copied without its write-ahead log. Recent changes may be missing. Restore from Backup requires a ZIP.");
+                    }
                   } catch (err) {
                     setBackupResult(`Export failed: ${err}`);
                   }
@@ -1802,7 +1807,9 @@ export function Settings() {
               </span>
             )}
             <p className="text-xs text-text-muted">
-              Full Export creates a zip of all Aimbroidery data — database, images, designs, stitch files, and settings. For security it leaves out the key that unlocks saved passwords and API keys, so after restoring on a different computer you re-enter them. Restore extracts a backup zip, overwriting current data.
+              Full Export saves a local SQLite snapshot and available app files, including managed artwork and stitch files.
+              Protect the unencrypted ZIP off this computer. Back up externally linked files and PostgreSQL separately.
+              Restore overwrites matching data. On a new computer, re-enter credentials and check the approved design and stitch file before production.
             </p>
             {backupResult && (
               <p className={`text-xs ${backupResult.includes("failed") ? "text-danger" : backupAttention ? "text-warning" : "text-success"}`}>

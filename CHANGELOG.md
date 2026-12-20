@@ -2,6 +2,13 @@
 
 ## [Unreleased]
 
+### Added
+- **Temporary Amazon S3 login** uses a named AWS CLI login session directly from the desktop through the AWS SDK. No AWS keys or session tokens need to be pasted into the app. Existing access-key connections remain supported.
+- **Upload Recovery** creates a one-time encrypted SQLite and managed-file package. Review included counts, missing files and external links before replacing the local shop. Scheduled and standard uploads remain database-only.
+
+### Fixed
+- Self-managed cloud restore now checks the downloaded SQLite database, saves a separate recovery copy and waits for the replacement to finish before reopening. Settings explains credential re-entry and which files each backup includes. Fixed S3 client initialization and the connection check.
+
 ## [1.1.4] - Unreleased
 
 ### Security

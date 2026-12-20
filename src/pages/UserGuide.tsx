@@ -473,16 +473,23 @@ const sections: Section[] = [
       <div className="space-y-3">
         <h4 className="font-semibold text-sm">Local data protection</h4>
         <ul className="list-disc list-inside space-y-1 ml-2">
-          <li>Configure manual, daily, or weekly SQLite backups; automatic retention keeps the latest ten.</li>
-          <li><strong>Export Database</strong> saves the database. <strong>Full Export (Zip)</strong> includes the database plus managed images and design files. For security it does not include the key for saved passwords and API keys, so after restoring on a different computer you re-enter them in Settings.</li>
-          <li>Use <strong>Restore from Backup</strong> carefully, then restart the app to load restored data.</li>
+          <li>These tools cover local SQLite, not a PostgreSQL/LAN database. Back up that server separately.</li>
+          <li>Backup Now and scheduled local copies keep up to ten copies on this computer. Keep any matching write-ahead log with its database. <strong>Export Database</strong> omits that log. These copies can miss recent changes and do not include design files.</li>
+          <li>For a replacement PC, save a <strong>Full Export (Zip)</strong> on protected storage off the PC. This unencrypted ZIP includes a consistent SQLite snapshot and available app files, including managed artwork and stitch files. Copy externally linked files separately.</li>
+          <li><strong>Restore from Backup</strong> takes a ZIP, not a .db file. It overwrites matching data. Restart, re-enter unavailable credentials in Settings (new exports omit the vault key), then open an order and verify the artwork, approval, version and stitch preview. Restore external files at their original paths or reconnect them.</li>
           <li><strong>Open App Data Folder</strong> reveals local storage and backup locations.</li>
         </ul>
         <h4 className="font-semibold text-sm">Self-managed cloud backup</h4>
         <ul className="list-disc list-inside space-y-1 ml-2">
           <li>Settings → Cloud Backup supports AWS S3 and S3-compatible storage such as Backblaze B2 or Wasabi.</li>
-          <li>Backups are AES-256 encrypted before upload. Keep the passphrase somewhere safe; it cannot be recovered by the app.</li>
-          <li>Test the connection, choose a schedule, review upload history, and restore a selected backup when needed.</li>
+          <li>For temporary credentials, choose <strong>Amazon S3 — temporary AWS login</strong>. Use AWS CLI v2.32 or newer to sign in outside the app, for example <code>aws login --profile shop-backup --region us-east-1</code>. Choose a dedicated non-root user or role with limited permissions. Enter that profile name, the region and a general purpose bucket in the same AWS account. Test the connection and save. Switching to this mode clears the old endpoint and keys on save.</li>
+          <li>The desktop uses the named AWS login session for each operation, not the default profile, access keys, SSO profiles or custom endpoints. The profile name is encrypted locally. The AWS SDK handles session refresh. When signed out or expired, sign in again and retry. Scheduled uploads need an active session. On a shared PC, run <code>aws logout --profile shop-backup</code> after use. Sign in separately on a replacement computer.</li>
+          <li>Save settings and test the connection. Keep your storage credentials and passphrase outside the app. Neither cloud format includes the local vault key, externally linked file contents or a PostgreSQL database.</li>
+          <li><strong>Cloud Backup Now</strong> and daily or weekly backups (checked at startup) encrypt the SQLite database only. Restoring a <strong>Database only</strong> entry leaves files in place. It cannot bring back missing artwork or stitch files.</li>
+          <li>For a replacement PC, choose <strong>Upload Recovery</strong> and confirm the destination. This one-time upload includes a SQLite snapshot plus available managed images, proof and sew-out files, and design files referenced by the shop. It does not change your schedule. Files with a recorded hash must match it. Review missing files and external links after upload and save those separately.</li>
+          <li>Recovery v1 is limited to 128 MiB in total, 10,000 distinct paths and a 4 MiB file inventory. For larger shops, keep a protected Full Export (Zip) off the PC. Treat backups as sensitive: they include shop accounts, messages and customer records.</li>
+          <li>On the replacement PC, configure storage with the original passphrase. Choose <strong>View Cloud Backups → Review Recovery</strong>, check omissions and close other instances before choosing <strong>Replace Local Shop</strong>. This replaces SQLite and settings, installs verified files in a new folder and clears trusted sign-in. Restart and sign in with your original shop account. Reconnect storage and services, re-enter credentials, reissue portal links and check the approved artwork and stitch preview before production.</li>
+          <li>Downloads must finish within two minutes. Failed downloads and broken database references stop the restore before replacement. Each replacement keeps an unencrypted copy of the previous database. Note its location and protect it; these copies are not automatically deleted.</li>
         </ul>
         <h4 className="font-semibold text-sm">Portable data</h4>
         <p><GuideLink to="/settings/import">Import Data</GuideLink> and <GuideLink to="/settings/export">Export Data</GuideLink> provide CSV workflows with preview and column mapping for supported record types.</p>
