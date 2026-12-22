@@ -61,6 +61,8 @@ const VAULT_ELIGIBLE_KEYS = new Set([
  */
 const LOCAL_ONLY_KEYS = new Set([
   "db_pg_password",
+  // A named AWS login is a workstation choice, never a hosted credential.
+  "cloud_backup_aws_profile",
 ]);
 
 /** Every key that is encrypted at rest in the local settings table. */

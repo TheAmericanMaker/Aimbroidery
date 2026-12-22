@@ -2,6 +2,20 @@
 
 ## [Unreleased]
 
+## [1.1.5] - 2026-12-20 (prerelease)
+
+**This backup fix is primarily for Linux users.** It includes the changes from the unpublished 1.1.4 build below. Earlier Linux full backups may omit the shop database or contain a stale copy. Keep an independent copy of your shop data before upgrading, then make a fresh full backup and verify it on a separate test profile.
+
+**Windows needs further validation.** Windows and macOS were not affected by the Linux database location bug, but the new recovery workflow is cross-platform. Native Windows install, upgrade and restore testing is still pending, as is macOS desktop validation. This prerelease is available by manual download only.
+
+### Added
+- **Temporary Amazon S3 login** uses a named AWS CLI login session directly from the desktop through the AWS SDK. No AWS keys or session tokens need to be pasted into the app. Existing access-key connections remain supported.
+- **Upload Recovery** creates a one-time encrypted SQLite and managed-file package. Review included counts, missing files and external links before replacing the local shop. Scheduled and standard uploads remain database-only.
+
+### Fixed
+- Saving general settings no longer reverts a separately saved cloud backup destination, credentials or schedule.
+- Self-managed cloud restore now checks the downloaded SQLite database, saves a separate recovery copy and waits for the replacement to finish before reopening. Settings explains credential re-entry and which files each backup includes. Fixed S3 client initialization and the connection check.
+
 ## [1.1.4] - Unreleased
 
 ### Security

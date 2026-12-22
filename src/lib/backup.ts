@@ -79,8 +79,7 @@ export async function exportBackup(): Promise<boolean> {
 }
 
 /**
- * Export the ENTIRE AppData folder plus the database as a zip file.
- * Includes: database, images, designs, stitch files, settings.
+ * Export a SQLite snapshot plus available app files, not external links.
  * Excludes: backups/ subdirectory and the credential vault key
  * (GHSA-72fj-j5w2-7m8m), so saved passwords and API keys in the backup can
  * only be read on this computer.
@@ -104,9 +103,9 @@ export async function exportFullBackup(): Promise<boolean> {
 
 /** Shown after a successful full export. */
 export const FULL_BACKUP_EXPORTED_MESSAGE =
-  "Full backup exported. For security it does not include the key that unlocks saved passwords " +
-  "and API keys: restoring it on this computer keeps them, but on a different computer you will " +
-  "need to re-enter them in Settings.";
+  "Local ZIP exported. Protect it off this computer and check the files you need. " +
+  "External links and PostgreSQL data are not copied. The key for saved passwords and API keys " +
+  "is not included; re-enter them in Settings on a different computer.";
 
 /** Mirrors `RestoreReport` in `src-tauri/src/backup_security.rs`. */
 export interface FullRestoreReport {
@@ -121,11 +120,13 @@ export interface FullRestoreReport {
 }
 
 const CREDENTIAL_LABELS: Record<string, string> = {
+  db_pg_password: "PostgreSQL password",
   smtp_password: "email (SMTP) password",
   imap_password: "email inbox (IMAP) password",
   cloud_backup_access_key: "cloud backup access key",
   cloud_backup_secret_key: "cloud backup secret key",
   cloud_backup_passphrase: "cloud backup passphrase",
+  cloud_backup_aws_profile: "AWS login profile name",
   web_search_api_key: "web search API key",
 };
 
@@ -178,6 +179,19 @@ export function describeRestoreReport(report: FullRestoreReport): {
   return { message: parts.join(" "), needsAttention };
 }
 
+// The two Settings sections can be open together. Never queue a second
+// replacement behind the one the operator is currently waiting for.
+let restoring = false;
+export async function withExclusiveRestore<T>(restore: () => Promise<T>): Promise<T> {
+  if (restoring) throw new Error("A restore is already in progress.");
+  restoring = true;
+  try {
+    return await restore();
+  } finally {
+    restoring = false;
+  }
+}
+
 /**
  * Restore from a full zip backup.
  * Extracts the zip to the AppData directory (the database goes to its own
@@ -197,7 +211,7 @@ export async function importFullBackup(): Promise<FullRestoreReport | null> {
 
   // Confirm overwrite
   const confirmed = await ask(
-    "This will overwrite ALL current data including the database, images, and designs. The app will need to restart after restoring. Are you sure?",
+    "Replace the local SQLite database and matching app files included in this ZIP? External files and PostgreSQL are not restored. Restart the app afterward.",
     { title: "Restore Backup", kind: "warning" }
   );
 
@@ -206,10 +220,11 @@ export async function importFullBackup(): Promise<FullRestoreReport | null> {
   const sourcePath = Array.isArray(source) ? source[0] : source;
   if (!sourcePath) return null;
 
-  const dbConfig = getActiveConfig();
-  await closeDatabase();
-
-  return applyFullBackupRestore(sourcePath, dbConfig);
+  return withExclusiveRestore(async () => {
+    const dbConfig = getActiveConfig();
+    await closeDatabase();
+    return applyFullBackupRestore(sourcePath, dbConfig);
+  });
 }
 
 /**

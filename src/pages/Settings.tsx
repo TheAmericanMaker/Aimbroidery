@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { Save, Check, Sun, Moon, Monitor, Database, Calculator, FileUp, FileDown, Mail, FolderOpen, Download, ImageIcon, Upload, X, Wand2, Trash2, KeyRound, ExternalLink, Users, UserPlus, ShieldCheck, Shield, User as UserIcon, Bot, CheckCircle, XCircle, Server, Wifi, ChevronDown, ChevronRight, Palette, Scissors, Globe, BookOpen } from "lucide-react";
 import { settingsRepo, userRepo } from "../lib/repositories";
@@ -85,6 +85,8 @@ function SettingsSection({
 export function Settings() {
   const confirm = useConfirm();
   const [settings, setSettings] = useState<Record<string, string>>({});
+  const pendingEdits = useRef<Record<string, string>>({});
+  const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [loadingDemo, setLoadingDemo] = useState(false);
   const [demoResult, setDemoResult] = useState<string | null>(null);
@@ -360,14 +362,20 @@ export function Settings() {
     setAiTesting(false);
   }
 
+  // Panels such as Cloud Backup save independently. Never write their old
+  // destinations, credentials or schedule timestamps back from the page snapshot.
+  function editSettings(changes: Record<string, string>) {
+    pendingEdits.current = { ...pendingEdits.current, ...changes };
+    setSettings((s) => ({ ...s, ...changes }));
+    setSaved(false);
+  }
+
   function updateMachines(newMachines: MachineConfig[]) {
     setMachines(newMachines);
-    setSettings((s) => ({
-      ...s,
+    editSettings({
       machine_names: newMachines.map((m) => m.name).join(", "),
       machine_needle_counts: newMachines.map((m) => m.needles.toString()).join(", "),
-    }));
-    setSaved(false);
+    });
   }
 
   async function handleThemeChange(t: Theme) {
@@ -377,15 +385,23 @@ export function Settings() {
 
   function set(key: string) {
     return (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
-      setSettings((s) => ({ ...s, [key]: e.target.value }));
-      setSaved(false);
+      editSettings({ [key]: e.target.value });
     };
   }
 
   async function handleSave() {
-    await settingsRepo.setMultiple(settings);
-    setSaved(true);
-    setTimeout(() => setSaved(false), 2000);
+    const edits = pendingEdits.current;
+    setSaving(true);
+    try {
+      await settingsRepo.setMultiple(edits);
+      // Don't discard newer edits made while the write was in flight.
+      if (pendingEdits.current !== edits) return;
+      pendingEdits.current = {};
+      setSaved(true);
+      setTimeout(() => setSaved(false), 2000);
+    } finally {
+      setSaving(false);
+    }
   }
 
   async function handleUploadLogo(e: React.ChangeEvent<HTMLInputElement>) {
@@ -891,8 +907,7 @@ export function Settings() {
                     value={settings.default_tax_rate != null ? parseFloat(settings.default_tax_rate) * 100 : 6}
                     onChange={(e) => {
                       const pct = Math.min(100, Math.max(0, parseFloat(e.target.value) || 0));
-                      setSettings((s) => ({ ...s, default_tax_rate: (pct / 100).toString() }));
-                      setSaved(false);
+                      editSettings({ default_tax_rate: (pct / 100).toString() });
                     }}
                     className="w-full border border-border rounded-lg px-3 py-2 text-sm outline-none focus:border-primary"
                   />
@@ -991,8 +1006,7 @@ export function Settings() {
                     value={settings.card_processing_fee_rate != null && settings.card_processing_fee_rate !== "" ? parseFloat(settings.card_processing_fee_rate) * 100 : 0}
                     onChange={(e) => {
                       const pct = Math.min(100, Math.max(0, parseFloat(e.target.value) || 0));
-                      setSettings((s) => ({ ...s, card_processing_fee_rate: (pct / 100).toString() }));
-                      setSaved(false);
+                      editSettings({ card_processing_fee_rate: (pct / 100).toString() });
                     }}
                     className="w-full border border-border rounded-lg px-3 py-2 text-sm outline-none focus:border-primary"
                   />
@@ -1660,10 +1674,7 @@ export function Settings() {
                 {["manual", "daily", "weekly"].map((interval) => (
                   <button
                     key={interval}
-                    onClick={() => {
-                      setSettings((s) => ({ ...s, backup_interval: interval }));
-                      setSaved(false);
-                    }}
+                    onClick={() => editSettings({ backup_interval: interval })}
                     className={`px-4 py-2 rounded-lg text-sm font-medium cursor-pointer border transition-colors ${
                       (settings.backup_interval || "manual") === interval
                         ? "bg-primary text-white border-primary"
@@ -1675,7 +1686,8 @@ export function Settings() {
                 ))}
               </div>
               <p className="text-xs text-text-muted mt-1">
-                Backups are stored in the app data folder (up to 10 kept automatically)
+                Local SQLite only, not PostgreSQL. Up to 10 copies are kept on this computer.
+                Database copies can miss recent changes. Use Full Export (Zip) for recovery.
               </p>
             </div>
 
@@ -1685,10 +1697,7 @@ export function Settings() {
                 {["off", "monthly"].map((opt) => (
                   <button
                     key={opt}
-                    onClick={() => {
-                      setSettings((s) => ({ ...s, report_schedule: opt }));
-                      setSaved(false);
-                    }}
+                    onClick={() => editSettings({ report_schedule: opt })}
                     className={`px-4 py-2 rounded-lg text-sm font-medium cursor-pointer border transition-colors ${
                       (settings.report_schedule || "off") === opt
                         ? "bg-primary text-white border-primary"
@@ -1719,7 +1728,8 @@ export function Settings() {
                   setBackupAttention(false);
                   try {
                     const name = await createBackup();
-                    setBackupResult(`Backup created: ${name}`);
+                    setBackupAttention(true);
+                    setBackupResult(`Local SQLite copy: ${name}. It may omit recent changes and does not include artwork or stitch files.`);
                     const t = await getLastBackupTime();
                     setLastBackup(t);
                   } catch (err) {
@@ -1740,7 +1750,10 @@ export function Settings() {
                   setBackupAttention(false);
                   try {
                     const success = await exportBackup();
-                    if (success) setBackupResult("Database exported successfully");
+                    if (success) {
+                      setBackupAttention(true);
+                      setBackupResult("Local SQLite file copied without its write-ahead log. Recent changes may be missing. Restore from Backup requires a ZIP.");
+                    }
                   } catch (err) {
                     setBackupResult(`Export failed: ${err}`);
                   }
@@ -1802,7 +1815,9 @@ export function Settings() {
               </span>
             )}
             <p className="text-xs text-text-muted">
-              Full Export creates a zip of all Aimbroidery data — database, images, designs, stitch files, and settings. For security it leaves out the key that unlocks saved passwords and API keys, so after restoring on a different computer you re-enter them. Restore extracts a backup zip, overwriting current data.
+              Full Export saves a local SQLite snapshot and available app files, including managed artwork and stitch files.
+              Protect the unencrypted ZIP off this computer. Back up externally linked files and PostgreSQL separately.
+              Restore overwrites matching data. On a new computer, re-enter credentials and check the approved design and stitch file before production.
             </p>
             {backupResult && (
               <p className={`text-xs ${backupResult.includes("failed") ? "text-danger" : backupAttention ? "text-warning" : "text-success"}`}>
@@ -1902,7 +1917,7 @@ export function Settings() {
         </SettingsSection>
 
         <div className="flex justify-end pt-4">
-          <button onClick={handleSave}
+          <button onClick={handleSave} disabled={saving}
             className="flex items-center gap-2 bg-primary text-white px-4 py-2 rounded-lg hover:bg-primary-hover text-sm font-medium cursor-pointer">
             {saved ? <><Check size={14} /> Saved!</> : <><Save size={14} /> Save Settings</>}
           </button>

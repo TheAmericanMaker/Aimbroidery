@@ -1,6 +1,9 @@
-import { query, execute, closeDatabase, initDatabase } from "./database";
+import { query, execute, closeDatabase, getActiveConfig, initDatabase } from "./database";
+import { DB_FILENAME } from "./databaseAdapter";
+import { describeRestoreReport, withExclusiveRestore, type FullRestoreReport } from "./backup";
 import { settingsRepo } from "./repositories";
 import { credentialVault } from "./credentialVault";
+import { setTrustedWorkstationUserId } from "./auth";
 
 // ---------------------------------------------------------------------------
 // Types
@@ -12,11 +15,24 @@ export interface CloudConfig {
   bucket: string;
   access_key: string;
   secret_key: string;
+  aws_profile?: string;
   passphrase: string;
 }
 
+export interface RecoveryCoverage {
+  included: number;
+  missing: string[];
+  external: string[];
+}
+
+export function describeCoverage({ included, missing, external }: RecoveryCoverage): string {
+  return `${included} managed files included, ${missing.length} missing, ${external.length} external (not copied).`;
+}
+
 export interface CloudBackupResult {
+  recovery?: RecoveryCoverage;
   success: boolean;
+  needsAttention?: boolean;
   message: string;
   object_key: string | null;
   size_bytes: number | null;
@@ -41,7 +57,9 @@ export interface CloudBackupLogEntry {
 // Cloud config helpers
 // ---------------------------------------------------------------------------
 
-const CLOUD_KEYS = [
+export const CLOUD_KEYS = [
+  "cloud_backup_auth",
+  "cloud_backup_aws_profile",
   "cloud_backup_endpoint",
   "cloud_backup_region",
   "cloud_backup_bucket",
@@ -50,20 +68,43 @@ const CLOUD_KEYS = [
   "cloud_backup_passphrase",
 ] as const;
 
-/** Load cloud backup config from settings. Returns null if not configured. */
-export async function getCloudConfig(): Promise<CloudConfig | null> {
-  const vals = await credentialVault.getMultiple([...CLOUD_KEYS]);
-  if (!vals.cloud_backup_bucket || !vals.cloud_backup_access_key || !vals.cloud_backup_passphrase) {
+export function validAwsProfile(name: string): boolean {
+  return /^[A-Za-z0-9][A-Za-z0-9_.-]{0,127}$/.test(name) && name.toLowerCase() !== "default";
+}
+
+/** Build the same destination for form consent, scheduled uploads and downloads. */
+export function cloudConfigFromSettings(vals: Record<string, string>): CloudConfig | null {
+  if (!vals.cloud_backup_bucket?.trim() || !vals.cloud_backup_passphrase?.trim()) return null;
+  const auth = vals.cloud_backup_auth || "keys"; // Older installs have no mode setting.
+  const profile = vals.cloud_backup_aws_profile || "";
+  if (auth === "aws-login") {
+    if (!validAwsProfile(profile) || vals.cloud_backup_endpoint || vals.cloud_backup_access_key || vals.cloud_backup_secret_key) return null;
+  } else if (auth !== "keys" || profile || !vals.cloud_backup_access_key?.trim()) {
     return null;
   }
   return {
     endpoint: vals.cloud_backup_endpoint || "",
     region: vals.cloud_backup_region || "us-east-1",
     bucket: vals.cloud_backup_bucket,
-    access_key: vals.cloud_backup_access_key,
+    ...(profile ? { aws_profile: profile } : {}),
+    access_key: vals.cloud_backup_access_key || "",
     secret_key: vals.cloud_backup_secret_key || "",
     passphrase: vals.cloud_backup_passphrase,
   };
+}
+
+/** Settings are written one by one. Never use a half-saved combination of
+ * profile, bucket, key and passphrase, including on the next startup. */
+export async function saveCloudSettings(settings: Record<string, string>): Promise<void> {
+  const { cloud_backup_auth: auth, ...values } = settings;
+  if (auth !== "keys" && auth !== "aws-login") throw new Error("Choose a credential source.");
+  await settingsRepo.set("cloud_backup_auth", "pending");
+  await credentialVault.setMultiple({ ...values, cloud_backup_auth: auth });
+}
+
+/** An unavailable workstation profile must not select a different credential source. */
+export async function getCloudConfig(): Promise<CloudConfig | null> {
+  return cloudConfigFromSettings(await credentialVault.getMultiple([...CLOUD_KEYS]));
 }
 
 /** Check if cloud backup is fully configured. */
@@ -90,8 +131,20 @@ export async function getLastCloudBackupTime(): Promise<string | null> {
 // The database lives in the app config dir, which on Linux is not AppData.
 import { getDatabaseFilePath } from "./dbFile";
 
+function checkLocalShop() {
+  const { backend, sqlitePath } = getActiveConfig();
+  if (backend !== "sqlite" || (sqlitePath != null && sqlitePath !== `sqlite:${DB_FILENAME}`)) {
+    throw new Error("Cloud backup and restore require the default local SQLite shop, not PostgreSQL or a custom database.");
+  }
+}
+
 /** Upload an encrypted backup to cloud storage. */
-export async function uploadCloudBackup(): Promise<CloudBackupResult> {
+export async function uploadCloudBackup(choice: "database" | { recovery: CloudConfig } = "database"): Promise<CloudBackupResult> {
+  try {
+    checkLocalShop();
+  } catch (err) {
+    return { success: false, message: String(err), object_key: null, size_bytes: null };
+  }
   const config = await getCloudConfig();
   if (!config) {
     return { success: false, message: "Cloud backup not configured", object_key: null, size_bytes: null };
@@ -101,21 +154,33 @@ export async function uploadCloudBackup(): Promise<CloudBackupResult> {
     const { invoke } = await import("@tauri-apps/api/core");
     const dbPath = await getDatabaseFilePath();
 
+    checkLocalShop();
+    const recovery = choice !== "database";
+    if (recovery && (config.aws_profile !== choice.recovery.aws_profile ||
+        (Object.keys(config) as (keyof CloudConfig)[]).some(key => config[key] !== choice.recovery[key]))) {
+      throw new Error("Cloud settings changed. Reopen Settings and confirm the recovery destination again.");
+    }
     const result = await invoke<CloudBackupResult>("cloud_backup_upload", {
       config,
       dbPath,
+      ...(recovery ? { recovery: true } : {}),
     });
 
-    // Record in settings and log
-    const now = new Date().toISOString();
-    await settingsRepo.set("cloud_backup_last_time", now);
+    if (result.success && recovery) {
+      if (!result.recovery) throw new Error("Could not confirm recovery file coverage. Check the uploaded object.");
+      const { missing, external } = result.recovery;
+      result.needsAttention = missing.length > 0 || external.length > 0;
+      result.message = `Recovery uploaded. ${describeCoverage(result.recovery)}`;
+    }
+    // A one-off recovery upload must not postpone the regular database backup.
+    if (result.success && !recovery) await settingsRepo.set("cloud_backup_last_time", new Date().toISOString());
     await logCloudBackup(result);
 
     return result;
   } catch (err: any) {
     const result: CloudBackupResult = {
       success: false,
-      message: err.message || "Cloud backup upload failed",
+      message: err instanceof Error ? err.message : String(err),
       object_key: null,
       size_bytes: null,
     };
@@ -138,76 +203,91 @@ export async function listCloudBackups(): Promise<CloudBackupEntry[]> {
         bucket: config.bucket,
         access_key: config.access_key,
         secret_key: config.secret_key,
+        ...(config.aws_profile ? { aws_profile: config.aws_profile } : {}),
         prefix: "bobbinboss/",
       },
     });
-  } catch {
-    return [];
+  } catch (error) {
+    throw new Error(error instanceof Error ? error.message : String(error));
   }
 }
 
-/**
- * Download and decrypt a backup from cloud storage, restoring to local DB.
- * Closes the active database connection before overwriting the file,
- * then reinitializes the connection. Caller should prompt a restart. (fixes D6.7, D3.1)
- */
-export async function restoreCloudBackup(objectKey: string): Promise<CloudBackupResult> {
-  const config = await getCloudConfig();
-  if (!config) {
-    return { success: false, message: "Cloud backup not configured", object_key: null, size_bytes: null };
-  }
+interface AppliedRestore {
+  report: FullRestoreReport;
+  previous_database: string;
+  size_bytes: number;
+}
 
+/** Rust times out the download only. Once apply starts we must await its final outcome. */
+export async function restoreCloudBackup(
+  objectKey: string,
+  signal?: AbortSignal,
+  reviewRecovery?: (coverage: RecoveryCoverage) => Promise<boolean>,
+): Promise<CloudBackupResult> {
   try {
-    const { invoke } = await import("@tauri-apps/api/core");
-    const restorePath = await getDatabaseFilePath();
+    return await withExclusiveRestore(async () => {
+      checkLocalShop();
+      const config = await getCloudConfig();
+      if (!config) throw new Error("Cloud backup not configured");
+      const { invoke, Resource } = await import("@tauri-apps/api/core");
+      const { rid, recovery } = await invoke<{ rid: number; recovery?: RecoveryCoverage }>("cloud_backup_restore", {
+        request: { phase: "download", ...config, object_key: objectKey },
+      });
 
-    // Close the active database connection BEFORE overwriting the file
-    await closeDatabase();
+      let applied: AppliedRestore | undefined;
+      try {
+        signal?.throwIfAborted();
+        if (objectKey.endsWith(".recovery.enc") !== !!recovery) {
+          throw new Error("Unexpected backup format. Nothing was changed.");
+        }
+        if (recovery && !(await reviewRecovery?.(recovery))) {
+          throw new Error("Recovery cancelled. Nothing was changed.");
+        }
+        checkLocalShop();
+        signal?.throwIfAborted();
+        const dbConfig = getActiveConfig();
+        // A numeric user id can belong to a different person in the incoming shop.
+        if (recovery) setTrustedWorkstationUserId(null);
+        await closeDatabase();
+        let failure: string | undefined;
+        try {
+          signal?.throwIfAborted();
+          checkLocalShop();
+          applied = await invoke<AppliedRestore>("cloud_backup_restore", {
+            request: { phase: "apply", rid },
+          });
+        } catch (err) {
+          failure = String(err);
+        }
 
-    // Wrap the restore invoke with a timeout to prevent indefinite hangs
-    // if the S3 endpoint is unreachable (fixes defect 3.3).
-    const RESTORE_TIMEOUT_MS = 120_000; // 2 minutes
-    const restorePromise = invoke<CloudBackupResult>("cloud_backup_restore", {
-      request: {
-        endpoint: config.endpoint,
-        region: config.region,
-        bucket: config.bucket,
-        access_key: config.access_key,
-        secret_key: config.secret_key,
-        passphrase: config.passphrase,
-        object_key: objectKey,
-        restore_path: restorePath,
-      },
+        try {
+          await initDatabase(dbConfig);
+        } catch (err) {
+          const state = applied
+            ? `The database was replaced. Previous database: ${applied.previous_database}.`
+            : `Restore failed (${failure}).`;
+          throw new Error(`${state} The database could not be reopened (${err}). Please restart the app.`);
+        }
+        if (!applied) throw new Error(failure || "No restore report was returned. Check the database before retrying.");
+        const { message, needsAttention } = describeRestoreReport(applied.report);
+        const scope = recovery
+          ? `${describeCoverage(recovery)} Re-enter service credentials (including SMTP and cloud backup) in Settings. Portal links and sessions were reset.`
+          : "Artwork and stitch files were not restored.";
+        return {
+          success: true, needsAttention: needsAttention || !!recovery, recovery,
+          object_key: objectKey, size_bytes: applied.size_bytes,
+          message: `${message} ${scope} Restart the app before continuing. Previous database: ${applied.previous_database}`,
+        };
+      } finally {
+        // IPC can fail before Rust takes the download. If Rust already took
+        // it, close rejects; never hide the underlying restore/reopen error.
+        if (!applied) await new Resource(rid).close().catch(() => {});
+      }
     });
-    const timeoutPromise = new Promise<never>((_, reject) =>
-      setTimeout(() => reject(new Error("Cloud restore timed out after 2 minutes. Check your network connection.")), RESTORE_TIMEOUT_MS)
-    );
-    const result = await Promise.race([restorePromise, timeoutPromise]);
-
-    // Reinitialize the database with the restored file
-    try {
-      await initDatabase();
-    } catch (reinitErr) {
-      console.error("Failed to reinitialize database after restore:", reinitErr);
-      // Append a restart hint to the result message
-      return {
-        ...result,
-        message: (result.message || "") + " Please restart the application to complete the restore.",
-      };
-    }
-
-    return {
-      ...result,
-      message: result.success
-        ? "Backup restored successfully. Please restart the application for best results."
-        : result.message,
-    };
-  } catch (err: any) {
-    // Try to reinitialize the database even on failure
-    try { await initDatabase(); } catch { /* best effort */ }
+  } catch (err) {
     return {
       success: false,
-      message: err.message || "Cloud restore failed",
+      message: err instanceof Error ? err.message : String(err),
       object_key: objectKey,
       size_bytes: null,
     };
@@ -215,19 +295,17 @@ export async function restoreCloudBackup(objectKey: string): Promise<CloudBackup
 }
 
 /** Test cloud storage connection. */
-export async function testCloudConnection(config: {
-  endpoint: string;
-  region: string;
-  bucket: string;
-  access_key: string;
-  secret_key: string;
-}): Promise<{ ok: boolean; message: string }> {
+export async function testCloudConnection(config: Omit<CloudConfig, "passphrase">): Promise<{ ok: boolean; message: string }> {
   try {
     const { invoke } = await import("@tauri-apps/api/core");
-    const result = await invoke<CloudBackupResult>("cloud_backup_test_connection", config);
+    const result = await invoke<CloudBackupResult>("cloud_backup_test_connection", {
+      endpoint: config.endpoint, region: config.region, bucket: config.bucket,
+      accessKey: config.access_key, secretKey: config.secret_key,
+      ...(config.aws_profile !== undefined ? { awsProfile: config.aws_profile } : {}),
+    });
     return { ok: result.success, message: result.message };
-  } catch (err: any) {
-    return { ok: false, message: err.message || "Connection test failed" };
+  } catch (err) {
+    return { ok: false, message: err instanceof Error ? err.message : String(err) };
   }
 }
 
@@ -237,8 +315,11 @@ export async function testCloudConnection(config: {
 
 /** Check if a scheduled cloud backup is due and run it if so. */
 export async function checkScheduledCloudBackup(): Promise<void> {
+  if (getActiveConfig().backend !== "sqlite") return;
   const schedule = await getCloudBackupSchedule();
   if (schedule === "manual") return;
+  // Startup initializes SQLite before a saved LAN preference can be applied.
+  if (await settingsRepo.get("db_backend") === "postgres") return;
 
   const configured = await isCloudConfigured();
   if (!configured) return;
@@ -273,7 +354,8 @@ async function logCloudBackup(result: CloudBackupResult): Promise<void> {
         result.object_key || "unknown",
         result.size_bytes || 0,
         result.success ? "success" : "failed",
-        result.success ? null : result.message,
+        // Keep the omission counts visible in history without logging paths.
+        result.success && !result.needsAttention ? null : result.message,
       ]
     );
   } catch (err) {
