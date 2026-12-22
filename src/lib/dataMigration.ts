@@ -7,6 +7,7 @@
  */
 
 import Database from "@tauri-apps/plugin-sql";
+import { requireSettledRestore } from "./restoreGuard";
 import { buildPostgresUrl, type DbConnectionConfig } from "./databaseAdapter";
 
 /** Tables in dependency order (parents before children) */
@@ -51,6 +52,7 @@ export async function migrateToPostgres(
   pgConfig: DbConnectionConfig,
   onProgress?: MigrationCallback,
 ): Promise<{ success: boolean; tablesmigrated: number; totalRows: number; errors: string[] }> {
+  requireSettledRestore();
   const sqliteDb = await Database.load("sqlite:embroidery_shop.db");
   const pgUrl = buildPostgresUrl(pgConfig);
   const pgDb = await Database.load(pgUrl);

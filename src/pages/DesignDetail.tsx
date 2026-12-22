@@ -12,8 +12,8 @@ import { useAppStore } from "../lib/store";
 import { sendProofEmail } from "../lib/email";
 import { useToast } from "../components/Toast";
 import { useConfirm, usePromptDialog } from "../components/ConfirmDialog";
-import { debugLog } from "../lib/debugLogger";
-import { mkdir, writeFile, readFile, BaseDirectory, exists } from "@tauri-apps/plugin-fs";
+import { storeManagedFile } from "../lib/managedFiles";
+import { readFile, BaseDirectory } from "@tauri-apps/plugin-fs";
 import { generateStitchPreview, supportsPreview, extractMetadata } from "../lib/stitchPreview";
 
 import { estimateConsumption, metersPerColor } from "../lib/threadConsumption";
@@ -225,39 +225,22 @@ export function DesignDetail() {
     const variant = await promptDialog({ title: "Variant Label", message: "Optional label for this file (e.g., 'XL sizing', 'dark garments')", placeholder: "e.g., XL sizing" });
     if (variant === null) return; // user cancelled
 
-    // Read file as array buffer and compute SHA-256 hash
-    const buffer = await file.arrayBuffer();
-    const hashBuffer = await crypto.subtle.digest("SHA-256", buffer);
-    const hashArray = Array.from(new Uint8Array(hashBuffer));
-    const fileHash = hashArray.map((b) => b.toString(16).padStart(2, "0")).join("");
-
-    // Write the file to the managed storage directory using Tauri FS
-    const storagePath = `designs`;
-    const fileName = `${fileHash.slice(0, 8)}_${file.name}`;
-    const filePath = `${storagePath}/${fileName}`;
-
+    let buffer: ArrayBuffer;
     try {
-      // Ensure the designs directory exists in AppData
-      const dirExists = await exists(storagePath, { baseDir: BaseDirectory.AppData });
-      if (!dirExists) {
-        await mkdir(storagePath, { baseDir: BaseDirectory.AppData, recursive: true });
-      }
-
-      // Write the file to disk
-      await writeFile(filePath, new Uint8Array(buffer), { baseDir: BaseDirectory.AppData });
-    } catch (err) {
-      debugLog.system("ERROR", "Failed to write file to disk", { error: String(err) });
-      // Still save the metadata even if disk write fails (e.g., in dev browser mode)
+      const stored = await storeManagedFile("designs", file);
+      buffer = stored.buffer;
+      await designRepo.createFile({
+        design_version_id: versionId,
+        file_name: file.name,
+        file_path: stored.filePath,
+        file_format: ext,
+        file_hash: stored.fileHash,
+        variant_label: variant || null,
+      });
+    } catch {
+      addToast("error", "Stitch file not saved. Keep the original, check available storage and try again.");
+      return;
     }
-
-    await designRepo.createFile({
-      design_version_id: versionId,
-      file_name: file.name,
-      file_path: filePath,
-      file_format: ext,
-      file_hash: fileHash,
-      variant_label: variant || null,
-    });
 
     // Auto-extract stitch metadata if possible
     if (design) {
@@ -846,6 +829,9 @@ export function DesignDetail() {
                   <span className="text-xs text-text-muted ml-auto">{s.created_at}</span>
                 </div>
                 {s.notes && <p className="text-xs text-text-muted mt-1">{s.notes}</p>}
+                <div className="mt-2" aria-label={`Sew-out photos for version ${s.version_number}`}>
+                  <ImageUploader entityType="sew_out" entityId={s.id} />
+                </div>
               </div>
             ))}
           </div>

@@ -23,6 +23,7 @@ interface DisplayImage extends ImageRecord {
 export function ImageUploader({ entityType, entityId, onUpload }: ImageUploaderProps) {
   const [images, setImages] = useState<DisplayImage[]>([]);
   const [failedIds, setFailedIds] = useState<Set<number>>(new Set());
+  const [saveError, setSaveError] = useState(false);
   const confirm = useConfirm();
 
   useEffect(() => {
@@ -43,10 +44,17 @@ export function ImageUploader({ entityType, entityId, onUpload }: ImageUploaderP
     const file = e.target.files?.[0];
     if (!file) return;
     const isPrimary = images.length === 0;
-    await saveImage(entityType, entityId, file, isPrimary);
+    setSaveError(false);
+    try {
+      await saveImage(entityType, entityId, file, isPrimary);
+    } catch {
+      setSaveError(true);
+      return;
+    } finally {
+      e.target.value = "";
+    }
     await loadImages();
     onUpload?.();
-    e.target.value = "";
   }
 
   async function handleDelete(imageId: number) {
@@ -64,6 +72,7 @@ export function ImageUploader({ entityType, entityId, onUpload }: ImageUploaderP
 
   return (
     <div>
+      {saveError && <p role="alert" className="text-sm text-danger">Photo not saved. Keep the original, check available storage and try again.</p>}
       <div className="flex items-center gap-3 flex-wrap">
         {images.map((img) => (
           <div key={img.id} className="relative group w-20 h-20">

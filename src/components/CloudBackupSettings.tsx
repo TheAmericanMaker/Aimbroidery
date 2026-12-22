@@ -4,8 +4,11 @@ import {
   RefreshCw, Clock,
 } from "lucide-react";
 import { credentialVault } from "../lib/credentialVault";
+import { fileBackupsApproved } from "../lib/fileBackupConsent";
+import type { ShopCounts } from "../lib/repositories/dashboardRepository";
 import {
   CLOUD_KEYS,
+  backupFailureAdvice,
   saveCloudSettings,
   cloudConfigFromSettings,
   validAwsProfile,
@@ -16,13 +19,14 @@ import {
   getCloudBackupHistory,
   formatBytes,
   describeCoverage,
+  describeRecords,
   type RecoveryCoverage,
   type CloudBackupEntry,
   type CloudBackupResult,
   type CloudBackupLogEntry,
 } from "../lib/cloudBackup";
 
-const FORM_KEYS = [...CLOUD_KEYS, "cloud_backup_schedule"] as const;
+const FORM_KEYS = [...CLOUD_KEYS, "cloud_backup_schedule", "cloud_backup_scope"] as const;
 type CloudKey = (typeof FORM_KEYS)[number];
 
 const DEFAULTS: Record<CloudKey, string> = {
@@ -35,7 +39,17 @@ const DEFAULTS: Record<CloudKey, string> = {
   cloud_backup_secret_key: "",
   cloud_backup_passphrase: "",
   cloud_backup_schedule: "manual",
+  cloud_backup_scope: "database",
 };
+
+function localTime(timestamp: string): string {
+  // SQLite datetime('now') is UTC but has no suffix. Storage timestamps include a zone.
+  const utc = timestamp.replace(/^(\d{4}-\d{2}-\d{2}) (\d{2}:\d{2}:\d{2})$/, "$1T$2Z");
+  const date = new Date(utc);
+  return Number.isFinite(date.getTime())
+    ? date.toLocaleString(undefined, { dateStyle: "medium", timeStyle: "long" })
+    : "Time unavailable";
+}
 
 function Omissions({ coverage }: { coverage?: RecoveryCoverage }) {
   if (!coverage || !(coverage.missing.length || coverage.external.length)) return null;
@@ -61,20 +75,22 @@ export function CloudBackupSettings() {
   const [testResult, setTestResult] = useState<{ ok: boolean; message: string } | null>(null);
   const [uploading, setUploading] = useState<"database" | "recovery" | null>(null);
   const [uploadResult, setUploadResult] = useState<CloudBackupResult | null>(null);
-  const [confirmUpload, setConfirmUpload] = useState(false);
+  const [confirmUpload, setConfirmUpload] = useState<"once" | "routine" | null>(null);
+  const [approvalMissing, setApprovalMissing] = useState(false);
   const [review, setReview] = useState<{
-    coverage: RecoveryCoverage;
+    entry: CloudBackupEntry;
+    records: ShopCounts;
+    coverage?: RecoveryCoverage;
     finish: (approve: boolean) => void;
   } | null>(null);
   const [remoteBackups, setRemoteBackups] = useState<CloudBackupEntry[]>([]);
   const [loadingRemote, setLoadingRemote] = useState(false);
   const [history, setHistory] = useState<CloudBackupLogEntry[]>([]);
   const [restoring, setRestoring] = useState<string | null>(null);
-  const [confirmRestore, setConfirmRestore] = useState<string | null>(null);
   const [restoreResult, setRestoreResult] = useState<CloudBackupResult | null>(null);
   const [dirty, setDirty] = useState(false);
   const pendingRestore = useRef<AbortController | null>(null);
-  const busy = loading || saving || testing || !!uploading || loadingRemote || restoring !== null || !!restoreResult?.success;
+  const busy = loading || saving || testing || !!uploading || loadingRemote || restoring !== null || !!restoreResult?.restartRequired;
 
   useEffect(() => {
     loadSettings();
@@ -90,6 +106,9 @@ export function CloudBackupSettings() {
         if (vals[key] !== undefined) next[key] = vals[key];
       }
       if (!next.cloud_backup_auth) next.cloud_backup_auth = "keys";
+      const config = cloudConfigFromSettings(next);
+      setApprovalMissing(next.cloud_backup_scope === "files" &&
+        (!config || !await fileBackupsApproved(config, next.cloud_backup_schedule)));
       setConfig(next);
       setLoading(false);
     } catch {
@@ -112,8 +131,8 @@ export function CloudBackupSettings() {
       setFormError("");
       setDirty(true);
       setRemoteBackups([]);
-      setConfirmRestore(null);
-      setConfirmUpload(false);
+      setConfirmUpload(null);
+      setApprovalMissing(false);
       setUploadResult(null);
       setRestoreResult(null);
       setSaved(false);
@@ -127,11 +146,20 @@ export function CloudBackupSettings() {
     : { ...config, cloud_backup_aws_profile: "" };
   const destination = cloudConfigFromSettings(selected);
   const incomplete = !["keys", "aws-login"].includes(config.cloud_backup_auth);
+  const withFiles = config.cloud_backup_scope === "files";
+  const invalidScope = !withFiles && config.cloud_backup_scope !== "database";
 
-  async function handleSave() {
+  async function handleSave(confirmed: boolean) {
+    if (withFiles && !confirmed) {
+      setConfirmUpload("routine");
+      return;
+    }
+    setConfirmUpload(null);
     setSaving(true);
     try {
-      await saveCloudSettings(selected);
+      await saveCloudSettings(selected, confirmed);
+      setApprovalMissing(false);
+      setFormError("");
       setConfig(selected);
       setDirty(false);
       setSaved(true);
@@ -157,15 +185,16 @@ export function CloudBackupSettings() {
     }
   }
 
-  async function handleBackupNow(format: "database" | "recovery") {
-    setConfirmUpload(false);
-    setConfirmRestore(null);
+  async function handleBackupNow(once = false) {
+    setConfirmUpload(null);
     if (!destination) return;
-    setUploading(format);
+    setUploading(once || withFiles ? "recovery" : "database");
     setUploadResult(null);
     setRestoreResult(null);
     try {
-      const result = await uploadCloudBackup(format === "database" ? "database" : { recovery: destination });
+      const result = await uploadCloudBackup(once ? { recovery: destination } : {
+        routine: destination, scope: config.cloud_backup_scope,
+      });
       setUploadResult(result);
       loadHistory();
       if (result.success) {
@@ -181,7 +210,6 @@ export function CloudBackupSettings() {
   async function handleRefreshRemote() {
     setListError("");
     setLoadingRemote(true);
-    setConfirmRestore(null);
     try {
       const backups = await listCloudBackups();
       setRemoteBackups(backups);
@@ -193,26 +221,28 @@ export function CloudBackupSettings() {
     }
   }
 
-  async function handleRestore(objectKey: string) {
-    setConfirmUpload(false);
+  async function handleRestore(entry: CloudBackupEntry) {
+    setConfirmUpload(null);
     const controller = new AbortController();
     pendingRestore.current = controller;
     setRestoreResult(null);
     setUploadResult(null);
     setTestResult(null);
-    setRestoring(objectKey);
+    setRestoring(entry.key);
     try {
-      const result = await restoreCloudBackup(objectKey, controller.signal, coverage =>
+      const result = await restoreCloudBackup(entry.key, controller.signal, (records, coverage) =>
         new Promise<boolean>(resolve => {
           controller.signal.addEventListener("abort", () => resolve(false), { once: true });
-          setReview({ coverage, finish: approve => { setReview(null); resolve(approve); } });
+          setReview({ entry, records, coverage, finish: approve => { setReview(null); resolve(approve); } });
         }),
       );
       setRestoreResult(result);
+      if (withFiles && destination && !result.restartRequired) {
+        setApprovalMissing(!await fileBackupsApproved(destination, config.cloud_backup_schedule));
+      }
     } finally {
       pendingRestore.current = null;
       setRestoring(null);
-      setConfirmRestore(null);
     }
   }
 
@@ -228,9 +258,8 @@ export function CloudBackupSettings() {
         </h3>
       </div>
       <p className="text-xs text-text-muted">
-        Cloud Backup Now and scheduled backups encrypt only the local SQLite database.
-        Choose Upload Recovery to include managed artwork and stitch files once.
-        Neither option includes externally linked files, the vault key or PostgreSQL data.
+        Choose what Cloud Backup Now and scheduled uploads protect. Daily and weekly backups run when the app starts and a backup is due.
+        External files, the vault key and PostgreSQL data are not included.
       </p>
 
       {/* Configuration Form */}
@@ -333,8 +362,18 @@ export function CloudBackupSettings() {
           </p>
         </div>
         <div>
-          <label className="block text-sm font-medium mb-1">Auto Cloud Backup (database only)</label>
+          <label className="block text-sm font-medium mb-1">Backup contents</label>
+          <select aria-label="Backup contents" value={config.cloud_backup_scope} onChange={set("cloud_backup_scope")}
+            className="w-full border border-border rounded px-3 py-2 text-sm bg-surface">
+            {invalidScope && <option value={config.cloud_backup_scope} disabled>Choose backup contents</option>}
+            <option value="files">Shop records + files (recommended)</option>
+            <option value="database">Database only (no photos or files)</option>
+          </select>
+        </div>
+        <div>
+          <label className="block text-sm font-medium mb-1">Backup frequency</label>
           <select
+            aria-label="Backup frequency"
             value={config.cloud_backup_schedule}
             onChange={set("cloud_backup_schedule")}
             className="w-full border border-border rounded px-3 py-2 text-sm bg-surface"
@@ -345,6 +384,12 @@ export function CloudBackupSettings() {
           </select>
         </div>
       </fieldset>
+      {withFiles ? (
+        <p className="text-xs text-text-muted">Includes available artwork, photos, proofs, stitch files across saved versions and the business logo. Each upload is a separate encrypted recovery package, up to 128 MiB. For larger shops use Full Export (Zip) on protected storage.</p>
+      ) : (
+        <p className="text-xs text-warning">Database only does not save photos or stitch files. Choose Shop records + files for routine protection, or Upload Recovery for a one-time copy.</p>
+      )}
+      {approvalMissing && <p role="alert" className="text-sm text-warning">File backups paused on this computer. Review the destination and save settings to confirm again.</p>}
       {formError && <p role="alert" className="text-sm text-danger">{formError}</p>}
       {listError && <p role="alert" className="text-sm text-danger">{listError}</p>}
       {dirty && <p className="text-xs text-text-muted">Save settings before uploading or listing backups.</p>}
@@ -366,14 +411,17 @@ export function CloudBackupSettings() {
         <div role="status" className={`text-sm break-words ${!uploadResult.success ? "text-danger" : uploadResult.needsAttention ? "text-warning" : "text-success"}`}>
           {!uploadResult.success && "Upload failed: "}{uploadResult.message}
           {uploadResult.size_bytes != null && ` (${formatBytes(uploadResult.size_bytes)})`}
+          {uploadResult.success && uploadResult.records && (
+            <p>{describeRecords(uploadResult.records)} (excluding Trash) · {uploadResult.object_key}</p>
+          )}
           <Omissions coverage={uploadResult.recovery} />
         </div>
       )}
 
       <div className="flex gap-2 flex-wrap">
         <button
-          onClick={handleSave}
-          disabled={busy || incomplete || badProfile}
+          onClick={() => handleSave(false)}
+          disabled={busy || incomplete || badProfile || invalidScope || !!confirmUpload || (withFiles && !isConfigured)}
           className="inline-flex items-center gap-2 bg-primary text-white px-4 py-2 rounded text-sm hover:bg-primary-hover disabled:opacity-50"
         >
           {saved ? <Check size={14} /> : <Save size={14} />}
@@ -388,21 +436,21 @@ export function CloudBackupSettings() {
           Test Connection
         </button>
         <button
-          onClick={() => handleBackupNow("database")}
-          disabled={busy || dirty || !isConfigured}
+          onClick={() => handleBackupNow()}
+          disabled={busy || dirty || !isConfigured || invalidScope || !!confirmUpload || approvalMissing}
           className="inline-flex items-center gap-2 border border-border px-4 py-2 rounded text-sm hover:bg-surface-alt disabled:opacity-50"
         >
-          {uploading === "database" ? <Loader2 size={14} className="animate-spin" /> : <Upload size={14} />}
+          {uploading === "database" || (withFiles && uploading) ? <Loader2 size={14} className="animate-spin" /> : <Upload size={14} />}
           Cloud Backup Now
         </button>
-        <button
-          onClick={() => { setConfirmRestore(null); setConfirmUpload(true); }}
-          disabled={busy || dirty || !isConfigured || confirmUpload}
+        {!withFiles && <button
+          onClick={() => setConfirmUpload("once")}
+          disabled={busy || dirty || !isConfigured || !!confirmUpload}
           className="inline-flex items-center gap-2 border border-border px-4 py-2 rounded text-sm hover:bg-surface-alt disabled:opacity-50"
         >
           {uploading === "recovery" ? <Loader2 size={14} className="animate-spin" /> : <Upload size={14} />}
           Upload Recovery
-        </button>
+        </button>}
         <button
           onClick={handleRefreshRemote}
           disabled={busy || dirty || !isConfigured}
@@ -415,26 +463,46 @@ export function CloudBackupSettings() {
 
       {confirmUpload && (
         <div className="space-y-2 rounded border border-border p-3 text-sm break-words">
-          <p>Upload one encrypted recovery package to <strong>{config.cloud_backup_bucket}</strong> ({login ? `AWS profile ${config.cloud_backup_aws_profile}, ${destination?.region}` : config.cloud_backup_endpoint || "AWS S3"})?
-            This sends shop records, messages, file references and available managed artwork and stitch files. Service credential settings are excluded.
-            Keep the passphrase separately. Maximum 128 MiB. Your schedule won’t change.</p>
-          <button disabled={busy} onClick={() => handleBackupNow("recovery")} className="bg-primary text-white rounded px-3 py-2">Confirm Recovery Upload</button>
-          <button disabled={busy} onClick={() => setConfirmUpload(false)} className="ml-2 px-3 py-2">Cancel</button>
+          <p>{confirmUpload === "routine"
+            ? `Include shop files in Cloud Backup Now${config.cloud_backup_schedule === "manual" ? " (manual only)" : ` and ${config.cloud_backup_schedule} backups`} to `
+            : "Upload one encrypted recovery package to "}
+            <strong>{config.cloud_backup_bucket}</strong> ({login ? `AWS profile ${config.cloud_backup_aws_profile}, ${destination?.region}` : config.cloud_backup_endpoint || "AWS S3"})?</p>
+          <p>This sends records, messages and available managed files, including photos, proofs, artwork, historical stitch files and the logo. Service credential settings are excluded. Keep the passphrase separately. Maximum 128 MiB per upload. Storage charges may apply.</p>
+          {confirmUpload === "routine" ? (
+            <button disabled={busy} onClick={() => handleSave(true)} className="bg-primary text-white rounded px-3 py-2">Confirm File Backups</button>
+          ) : (
+            <button disabled={busy} onClick={() => handleBackupNow(true)} className="bg-primary text-white rounded px-3 py-2">Confirm Recovery Upload</button>
+          )}
+          <button disabled={busy} onClick={() => setConfirmUpload(null)} className="ml-2 px-3 py-2">Cancel</button>
         </div>
       )}
       {review && (
-        <div role="group" aria-label="Review recovery" className="space-y-2 rounded border border-border p-3 text-sm break-words">
-          <p className="font-medium">{restoring?.split("/").pop()}</p>
-          <p>{describeCoverage(review.coverage)}</p>
-          <Omissions coverage={review.coverage} />
-          <p>Replace the local SQLite database and settings? Files will go into a new folder. Close other instances first.
-            This clears trusted sign-in. After restart, sign in to the restored shop, reconnect storage and check the approved files before sewing.</p>
-          <button onClick={() => review.finish(true)} className="rounded bg-warning text-warning-foreground px-3 py-2">Replace Local Shop</button>
+        <div role="group" aria-label={review.coverage ? "Review recovery" : "Review database"}
+          className="space-y-2 rounded border border-border p-3 text-sm break-words">
+          <p className="font-medium">{localTime(review.entry.last_modified)} · {review.entry.key}</p>
+          <p>In this backup: <strong>{describeRecords(review.records)}</strong> (excluding Trash).</p>
+          {review.records.customers === 0 && (
+            <p role="alert" className="text-warning">This backup has no customers outside Trash. If you expected customers, cancel and check another backup.</p>
+          )}
+          {review.coverage ? (
+            <>
+              <p>{describeCoverage(review.coverage)}</p>
+              <Omissions coverage={review.coverage} />
+              <p>Files will go into a new folder. This clears trusted sign-in. After restart, sign in to the restored shop, reconnect storage and check the approved files before sewing.</p>
+            </>
+          ) : (
+            <p>Database only. Artwork and stitch files will not be restored. Re-enter any unavailable credentials after restart.</p>
+          )}
+          <p>Replace the local SQLite database and settings? This replaces, not merges, your records. Close other instances first. Stay here until restore finishes, then restart.</p>
+          <button onClick={() => review.finish(true)} className="rounded bg-warning text-warning-foreground px-3 py-2">
+            {review.coverage ? "Replace Local Shop" : "Restore Database"}
+          </button>
           <button onClick={() => review.finish(false)} className="ml-2 px-3 py-2">Cancel</button>
         </div>
       )}
       {restoreResult && (
         <p role="status" className={`text-sm break-words ${!restoreResult.success ? "text-danger" : restoreResult.needsAttention ? "text-warning" : "text-success"}`}>
+          {restoreResult.object_key && <span className="block font-mono text-xs">{restoreResult.object_key}</span>}
           {restoreResult.message}
         </p>
       )}
@@ -443,58 +511,26 @@ export function CloudBackupSettings() {
       {/* Remote Backups List */}
       {remoteBackups.length > 0 && (
         <div>
-          <h4 className="text-sm font-medium mb-2">Cloud Backups</h4>
-          {confirmRestore && (
-            <p className="text-sm text-warning mb-2">
-              Replace this computer’s SQLite database and settings? Artwork and stitch files will not be restored.
-              Close other instances first. Stay here until restore finishes, then restart and re-enter any unavailable credentials.
-            </p>
-          )}
+          <h4 className="text-sm font-medium mb-2">Cloud Backups · newest uploads first</h4>
           <div className="border border-border rounded divide-y divide-border max-h-48 overflow-y-auto">
             {remoteBackups.map((b) => (
               <div key={b.key} className="flex items-center justify-between px-3 py-2 text-xs">
                 <div>
-                  <span className="block font-medium">{b.key.endsWith(".recovery.enc") ? "Recovery package" : "Database only"}</span>
+                  <span className="block font-medium">
+                    {localTime(b.last_modified)} · {b.key.endsWith(".recovery.enc") ? "Recovery package" : "Database only"}
+                    {uploadResult?.success && b.key === uploadResult.object_key && " · Just uploaded"}
+                  </span>
                   <span className="font-mono break-all">{b.key.split("/").pop()}</span>
                   <span className="text-text-muted ml-2">{formatBytes(b.size_bytes)}</span>
-                  {b.last_modified && (
-                    <span className="text-text-muted ml-2">{b.last_modified}</span>
-                  )}
                 </div>
-                {b.key.endsWith(".recovery.enc") ? (
-                  <button
-                    disabled={busy || confirmUpload}
-                    onClick={() => { setConfirmRestore(null); handleRestore(b.key); }}
-                    className="shrink-0 border border-border px-2 py-1 rounded hover:bg-surface-alt disabled:opacity-50"
-                  >
-                    {restoring === b.key ? "Working…" : "Review Recovery"}
-                  </button>
-                ) : confirmRestore === b.key ? (
-                  <div className="flex gap-1">
-                    <button
-                      onClick={() => handleRestore(b.key)}
-                      disabled={busy}
-                      className="px-2 py-1 bg-warning text-warning-foreground rounded text-xs hover:brightness-110 disabled:opacity-50"
-                    >
-                      {restoring === b.key ? "Restoring..." : "Confirm"}
-                    </button>
-                    <button
-                      onClick={() => setConfirmRestore(null)}
-                      disabled={busy}
-                      className="px-2 py-1 border border-border rounded text-xs hover:bg-surface-alt"
-                    >
-                      Cancel
-                    </button>
-                  </div>
-                ) : (
-                  <button
-                    onClick={() => { setConfirmUpload(false); setConfirmRestore(b.key); }}
-                    disabled={busy}
-                    className="inline-flex items-center gap-1 px-2 py-1 border border-border rounded text-xs hover:bg-surface-alt disabled:opacity-50"
-                  >
-                    <Download size={10} /> Restore
-                  </button>
-                )}
+                <button
+                  onClick={() => handleRestore(b)}
+                  disabled={busy || !!confirmUpload}
+                  className="inline-flex shrink-0 items-center gap-1 px-2 py-1 border border-border rounded text-xs hover:bg-surface-alt disabled:opacity-50"
+                >
+                  <Download size={10} />
+                  {restoring === b.key ? "Working…" : b.key.endsWith(".recovery.enc") ? "Review Recovery" : "Review Database"}
+                </button>
               </div>
             ))}
           </div>
@@ -517,14 +553,15 @@ export function CloudBackupSettings() {
                     <AlertCircle size={12} className={h.status === "success" ? "text-warning" : "text-danger"} />
                   )}
                   <div className="break-all">
+                    {h.status === "success" && <span className="block font-medium">{h.object_key.endsWith(".recovery.enc") ? "Shop records + files" : "Database only"}</span>}
                     <span className="font-mono">{h.object_key.split("/").pop()}</span>
                     {h.status === "success" && h.error_message && <p className="text-warning break-normal">{h.error_message}</p>}
-                    {h.status === "failed" && <p className="text-danger break-normal">Backup failed. Check your storage settings and sign-in.</p>}
+                    {h.status === "failed" && <p className="text-danger break-normal">{backupFailureAdvice(h.error_message)}</p>}
                   </div>
                   <span className="text-text-muted">{formatBytes(h.size_bytes)}</span>
                 </div>
                 <span className="text-text-muted">
-                  {new Date(h.created_at).toLocaleString()}
+                  {localTime(h.created_at)}
                 </span>
               </div>
             ))}

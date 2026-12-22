@@ -266,6 +266,56 @@ fn missing_referenced_stitch_record_cannot_replace_the_shop() {
 }
 
 #[test]
+fn preview_supports_pre_trash_tables_but_never_counts_a_view_as_shop_data() {
+    let dir = backup_security::SnapshotDir::create(&std::env::temp_dir()).unwrap();
+    let db = dir.0.join("old.db");
+    let conn = rusqlite::Connection::open(&db).unwrap();
+    conn.execute_batch(
+        "CREATE TABLE customers(id); INSERT INTO customers VALUES (1);
+         CREATE TABLE orders(id); CREATE TABLE designs(id);",
+    )
+    .unwrap();
+    assert_eq!(snapshot_counts(&db).unwrap().customers, 1);
+    conn.execute_batch("DROP TABLE customers; CREATE VIEW customers AS SELECT 1 AS id;")
+        .unwrap();
+    assert!(snapshot_counts(&db).is_err());
+}
+
+#[test]
+fn previews_the_selected_snapshot_not_the_live_shop_even_when_sizes_match() {
+    let dir = backup_security::SnapshotDir::create(&std::env::temp_dir()).unwrap();
+    let db = dir.0.join(DB_FILENAME);
+    let live = rusqlite::Connection::open(&db).unwrap();
+    live.execute_batch(include_str!("../../test-data/upgrade/sqlite-v1.1.3.sql"))
+        .unwrap();
+    live.execute_batch("PRAGMA journal_mode=WAL; PRAGMA wal_checkpoint(TRUNCATE);")
+        .unwrap();
+    let snapshot = |name: &str| {
+        let path = dir.0.join(name);
+        backup_security::snapshot_sqlite(&db, &path).unwrap();
+        Download(std::fs::read(path).unwrap())
+    };
+    let older = snapshot("old.db");
+    live.execute_batch("INSERT INTO customers (name) VALUES ('Manual test customer');")
+        .unwrap();
+    let newer = snapshot("new.db");
+    assert_eq!(older.0.len(), newer.0.len());
+    live.execute_batch("UPDATE customers SET deleted_at = datetime('now');")
+        .unwrap();
+    let before = std::fs::read_dir(&dir.0).unwrap().count();
+    for (download, expected) in [(older, 2), (newer, 3)] {
+        let (records, recovery) = download.preview(&dir.0).unwrap();
+        assert!(recovery.is_none());
+        assert_eq!(
+            (records.customers, records.orders, records.designs),
+            (expected, 3, 2)
+        );
+    }
+    assert_eq!(std::fs::read_dir(&dir.0).unwrap().count(), before);
+    assert_eq!(snapshot_counts(&db).unwrap().customers, 0);
+}
+
+#[test]
 fn restores_legacy_shop_and_preserves_previous_wal_and_local_key() {
     let dir = backup_security::SnapshotDir::create(&std::env::temp_dir()).unwrap();
     let live = existing_shop(&dir.0);

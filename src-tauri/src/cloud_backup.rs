@@ -38,7 +38,16 @@ pub struct CloudConfig {
 }
 
 #[derive(Serialize)]
+pub struct ShopCounts {
+    customers: u64,
+    orders: u64,
+    designs: u64,
+}
+
+#[derive(Serialize)]
 pub struct CloudBackupResult {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub records: Option<ShopCounts>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub recovery: Option<recovery::Coverage>,
     pub success: bool,
@@ -89,6 +98,7 @@ pub enum RestoreRequest {
 pub enum RestoreResponse {
     Downloaded {
         rid: tauri::ResourceId,
+        records: ShopCounts,
         #[serde(skip_serializing_if = "Option::is_none")]
         recovery: Option<recovery::Coverage>,
     },
@@ -96,6 +106,9 @@ pub enum RestoreResponse {
         report: backup_security::RestoreReport,
         previous_database: String,
         size_bytes: u64,
+    },
+    Refused {
+        refused: String,
     },
 }
 
@@ -229,17 +242,18 @@ pub async fn cloud_backup_upload(
         config.aws_profile.as_deref(),
     )
     .await?;
-    let (encrypted, coverage) = tokio::task::spawn_blocking(move || {
+    let (encrypted, coverage, records) = tokio::task::spawn_blocking(move || {
         let staging = backup_security::SnapshotDir::create(&dir)?;
         let snapshot = staging.0.join(DB_FILENAME);
         backup_security::snapshot_sqlite(&live, &snapshot)?;
+        let records = snapshot_counts(&snapshot)?;
         let (plain, coverage) = if recovery == Some(true) {
             let (bytes, coverage) = recovery::pack(&snapshot, &data)?;
             (bytes, Some(coverage))
         } else {
             (std::fs::read(snapshot).map_err(|e| e.to_string())?, None)
         };
-        Ok::<_, String>((encrypt_data(&plain, &config.passphrase)?, coverage))
+        Ok::<_, String>((encrypt_data(&plain, &config.passphrase)?, coverage, records))
     })
     .await
     .map_err(|_| "Snapshot interrupted before upload.")??;
@@ -268,6 +282,7 @@ pub async fn cloud_backup_upload(
         .map_err(|_| storage_error("upload", config.aws_profile.is_some()))?;
 
     Ok(CloudBackupResult {
+        records: Some(records),
         recovery: coverage,
         success: true,
         message: "Backup uploaded successfully".to_string(),
@@ -329,9 +344,19 @@ pub async fn cloud_backup_restore(
     match request {
         RestoreRequest::Download(request) => {
             let download = download_backup(request, Duration::from_secs(120)).await?;
-            let recovery = download.package()?.map(|package| package.coverage());
+            let dir = crate::database_dir(webview.app_handle())?;
+            let (download, records, recovery) = tokio::task::spawn_blocking(move || {
+                let (records, coverage) = download.preview(&dir)?;
+                Ok::<_, String>((download, records, coverage))
+            })
+            .await
+            .map_err(|_| "Preview interrupted. Nothing was changed.")??;
             let rid = webview.resources_table().add(download);
-            Ok(RestoreResponse::Downloaded { rid, recovery })
+            Ok(RestoreResponse::Downloaded {
+                rid,
+                records,
+                recovery,
+            })
         }
         RestoreRequest::Apply { rid } => {
             let download = webview
@@ -340,9 +365,13 @@ pub async fn cloud_backup_restore(
                 .map_err(|_| "This download is no longer available. Please try again.")?;
             let db_dir = crate::database_dir(webview.app_handle())?;
             let app_data = crate::app_data_dir(webview.app_handle())?;
-            tokio::task::spawn_blocking(move || apply_download(&download, &db_dir, &app_data))
-                .await
-                .map_err(|_| "Restore interrupted. Check your database before retrying.")?
+            // A returned refusal means the writer finished without committing.
+            // A panic or lost IPC reply cannot establish this and must stay an error.
+            let outcome =
+                tokio::task::spawn_blocking(move || apply_download(&download, &db_dir, &app_data))
+                    .await
+                    .map_err(|_| "Restore interrupted. Restart and check your database.")?;
+            Ok(outcome.unwrap_or_else(|refused| RestoreResponse::Refused { refused }))
         }
     }
 }
@@ -394,12 +423,68 @@ async fn download_backup(request: DownloadRequest, timeout: Duration) -> Result<
     Ok(Download(bytes))
 }
 
+// Count records visible in the shop, not allocated pages or items in Trash.
+// Pre-Trash shops have no deleted_at column until the app migrates them.
+fn snapshot_counts(path: &Path) -> Result<ShopCounts, String> {
+    let read = || -> rusqlite::Result<ShopCounts> {
+        let db = rusqlite::Connection::open_with_flags(
+            path,
+            rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY,
+        )?;
+        db.execute_batch("PRAGMA trusted_schema=OFF;")?;
+        let count = |table: &str| {
+            // Require ordinary tables before running any count on an incoming shop.
+            let has_trash: bool = db.query_row(
+                "SELECT EXISTS(SELECT 1 FROM pragma_table_info(?1) WHERE name='deleted_at')
+                 FROM pragma_table_list WHERE schema='main' AND type='table' AND name=?1",
+                [table],
+                |row| row.get(0),
+            )?;
+            let filter = if has_trash {
+                " WHERE deleted_at IS NULL"
+            } else {
+                ""
+            };
+            db.query_row(
+                &format!("SELECT count(*) FROM {table}{filter}"),
+                [],
+                |row| row.get(0),
+            )
+        };
+        Ok(ShopCounts {
+            customers: count("customers")?,
+            orders: count("orders")?,
+            designs: count("designs")?,
+        })
+    };
+    read().map_err(|_| {
+        "Could not read the shop records in this snapshot. Nothing was replaced.".into()
+    })
+}
+
 impl Download {
     fn package(&self) -> Result<Option<recovery::Package<'_>>, String> {
         self.0
             .starts_with(recovery::MAGIC)
             .then(|| recovery::Package::parse(&self.0))
             .transpose()
+    }
+
+    fn stage<'a>(&'a self, path: &Path) -> Result<Option<recovery::Package<'a>>, String> {
+        let package = self.package()?;
+        backup_security::create_private_file(path)?
+            .write_all(package.as_ref().map_or(&self.0[..], |p| p.database))
+            .map_err(|e| format!("Failed to stage the database: {e}"))?;
+        Ok(package)
+    }
+
+    // Only the authenticated bytes stay in the one-shot resource during review.
+    // Discard the private SQLite copy before returning control to the operator.
+    fn preview(&self, dir: &Path) -> Result<(ShopCounts, Option<recovery::Coverage>), String> {
+        let staging = backup_security::SnapshotDir::create(dir)?;
+        let path = staging.0.join(DB_FILENAME);
+        let package = self.stage(&path)?;
+        Ok((snapshot_counts(&path)?, package.map(|p| p.coverage())))
     }
 }
 
@@ -410,10 +495,7 @@ fn apply_download(
 ) -> Result<RestoreResponse, String> {
     let staging = backup_security::SnapshotDir::create(db_dir)?;
     let staged = staging.0.join(DB_FILENAME);
-    let package = download.package()?;
-    backup_security::create_private_file(&staged)?
-        .write_all(package.as_ref().map_or(&download.0[..], |p| p.database))
-        .map_err(|e| format!("Failed to stage the database: {e}"))?;
+    let package = download.stage(&staged)?;
     let vault = backup_security::decide_vault_key(&staging.0, app_data, true)?;
     let key = backup_security::effective_vault_key(&staging.0, app_data, vault);
     let scan = backup_security::prepare_staged_database(&staging.0, &DB_FILES, key.as_deref())?;
@@ -535,6 +617,7 @@ pub async fn cloud_backup_test_connection(
         .await
     {
         Ok(_) => Ok(CloudBackupResult {
+            records: None,
             recovery: None,
             success: true,
             message: "Connection successful".to_string(),
@@ -542,6 +625,7 @@ pub async fn cloud_backup_test_connection(
             size_bytes: None,
         }),
         Err(_) => Ok(CloudBackupResult {
+            records: None,
             recovery: None,
             success: false,
             message: storage_error("connection test", aws_profile.is_some()),

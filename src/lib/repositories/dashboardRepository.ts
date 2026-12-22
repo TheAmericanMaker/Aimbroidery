@@ -1,5 +1,20 @@
 import { query } from "../database";
 
+export interface ShopCounts {
+  customers: number;
+  orders: number;
+  designs: number;
+}
+
+/** One read of the reopened shop. Include all order statuses, but not Trash. */
+export async function getShopCounts(): Promise<ShopCounts> {
+  const [counts] = await query<ShopCounts>(`SELECT
+    (SELECT COUNT(*) FROM customers WHERE deleted_at IS NULL) AS customers,
+    (SELECT COUNT(*) FROM orders WHERE deleted_at IS NULL) AS orders,
+    (SELECT COUNT(*) FROM designs WHERE deleted_at IS NULL) AS designs`);
+  return counts;
+}
+
 export interface DashboardStats {
   totalCustomers: number;
   totalDesigns: number;

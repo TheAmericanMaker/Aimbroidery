@@ -118,6 +118,7 @@ fn mode(path: &Path) -> u32 {
 fn export_leaves_out_the_vault_key() {
     let (root, data, db) = layout("export_nokey");
     fs::create_dir_all(data.join("vault")).unwrap();
+    fs::write(data.join("vault/file-backup.approval"), b"local only").unwrap();
     fs::write(data.join("vault/vault.key"), KEY_A).unwrap();
     fs::write(data.join("images/logo.png"), b"PNG").unwrap();
     make_db(
@@ -267,6 +268,25 @@ fn pre_restore_dir(data: &Path) -> PathBuf {
         .find(|e| e.file_name().to_string_lossy().starts_with("pre-restore-"))
         .expect("pre-restore snapshot dir")
         .path()
+}
+
+#[test]
+fn a_zip_cannot_install_file_upload_consent() {
+    let (root, data, db) = layout("restore_no_consent");
+    let zip = root.join("backup.zip");
+    let archive_db = db_bytes(&[("cloud_backup_scope", "files")]);
+    build_zip(
+        &zip,
+        &[
+            (DB_FILENAME, &archive_db),
+            ("vault/file-backup.approval", b"not consent"),
+            ("images/photo.png", b"photo"),
+        ],
+    );
+    let report = restore_full_backup(&data, &db, &zip).unwrap();
+    assert!(report.database_restored);
+    assert_eq!(fs::read(data.join("images/photo.png")).unwrap(), b"photo");
+    assert!(!data.join("vault/file-backup.approval").exists());
 }
 
 #[test]

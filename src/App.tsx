@@ -43,6 +43,7 @@ import { ErrorBoundary } from "./components/ErrorBoundary";
 import { ForcePasswordChange } from "./components/ForcePasswordChange";
 import { InitialOwnerSetup } from "./components/InitialOwnerSetup";
 import { initDatabase } from "./lib/database";
+import { UNKNOWN_RESTORE, useRestoreGuard } from "./lib/restoreGuard";
 import { settingsRepo } from "./lib/repositories";
 import { credentialVault } from "./lib/credentialVault";
 import { initializeTheme } from "./lib/theme";
@@ -61,6 +62,7 @@ import { recordSyncError } from "./lib/syncHealth";
 import "./App.css";
 
 function App() {
+  const unknownRestore = useRestoreGuard(s => s.phase === "unknown");
   const hydrateAuth = useAppStore((s) => s.hydrateAuth);
   const authRequired = useAppStore((s) => s.authRequired);
   const currentUser = useAppStore((s) => s.currentUser);
@@ -142,6 +144,15 @@ function App() {
 
     boot();
   }, []);
+
+  if (unknownRestore) {
+    return (
+      <main role="alert" className="max-w-xl mx-auto p-8 space-y-3">
+        <h1 className="text-xl font-semibold text-warning">Check your shop before continuing</h1>
+        <p>{UNKNOWN_RESTORE}</p>
+      </main>
+    );
+  }
 
   // Show error state instead of permanent blank screen
   if (bootError) {

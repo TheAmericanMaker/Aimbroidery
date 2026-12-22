@@ -245,6 +245,13 @@ pub(crate) fn decide_vault_key(
     app_data: &Path,
     backup_has_db: bool,
 ) -> Result<VaultKeyOutcome, String> {
+    // A ZIP may carry an older key, never this workstation's consent to
+    // scheduled file uploads. Check the extracted location, not a raw ZIP name.
+    match fs::remove_file(staging.join("vault/file-backup.approval")) {
+        Ok(()) => {}
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
+        Err(e) => return Err(format!("Failed to discard archived upload consent: {e}")),
+    }
     let staged = staging.join(VAULT_KEY_PATH);
     let live = app_data.join(VAULT_KEY_PATH);
     let live_exists = live.is_file();
