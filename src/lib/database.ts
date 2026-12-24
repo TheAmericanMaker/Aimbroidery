@@ -1,4 +1,5 @@
 import Database from "@tauri-apps/plugin-sql";
+import { requireSettledRestore } from "./restoreGuard";
 import type { DatabaseAdapter, DbExecResult, DbConnectionConfig, DbBackend } from "./databaseAdapter";
 import { translateSqlToPostgres, buildPostgresUrl, getDefaultConfig, DB_FILENAME } from "./databaseAdapter";
 
@@ -17,6 +18,7 @@ export function getActiveConfig(): DbConnectionConfig {
 }
 
 export async function closeDatabase(): Promise<void> {
+  requireSettledRestore();
   if (activeAdapter) {
     await activeAdapter.disconnect();
     activeAdapter = null;
@@ -34,6 +36,7 @@ export async function initDatabase(config?: DbConnectionConfig): Promise<void> {
 }
 
 async function getAdapter(): Promise<DatabaseAdapter> {
+  requireSettledRestore();
   if (!activeAdapter) {
     const adapter = activeConfig.backend === "postgres"
       ? new PostgresAdapter(activeConfig)

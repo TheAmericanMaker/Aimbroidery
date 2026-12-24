@@ -2,8 +2,12 @@ import { query, execute, closeDatabase, getActiveConfig, initDatabase } from "./
 import { DB_FILENAME } from "./databaseAdapter";
 import { describeRestoreReport, withExclusiveRestore, type FullRestoreReport } from "./backup";
 import { settingsRepo } from "./repositories";
+import { getShopCounts, type ShopCounts } from "./repositories/dashboardRepository";
+import { requireSettledRestore, UNKNOWN_RESTORE, useRestoreGuard } from "./restoreGuard";
 import { credentialVault } from "./credentialVault";
 import { setTrustedWorkstationUserId } from "./auth";
+import { approveFileBackups, fileBackupsApproved, forgetFileBackupApproval } from "./fileBackupConsent";
+import { recordSyncError, recordSyncOk } from "./syncHealth";
 
 // ---------------------------------------------------------------------------
 // Types
@@ -30,6 +34,8 @@ export function describeCoverage({ included, missing, external }: RecoveryCovera
 }
 
 export interface CloudBackupResult {
+  records?: ShopCounts;
+  restartRequired?: boolean;
   recovery?: RecoveryCoverage;
   success: boolean;
   needsAttention?: boolean;
@@ -95,11 +101,24 @@ export function cloudConfigFromSettings(vals: Record<string, string>): CloudConf
 
 /** Settings are written one by one. Never use a half-saved combination of
  * profile, bucket, key and passphrase, including on the next startup. */
-export async function saveCloudSettings(settings: Record<string, string>): Promise<void> {
+export async function saveCloudSettings(settings: Record<string, string>, confirmFiles = false): Promise<void> {
   const { cloud_backup_auth: auth, ...values } = settings;
   if (auth !== "keys" && auth !== "aws-login") throw new Error("Choose a credential source.");
+  const scope = values.cloud_backup_scope ?? "database";
+  const schedule = values.cloud_backup_schedule ?? "manual";
+  const config = cloudConfigFromSettings(settings);
+  if (scope !== "files" && scope !== "database") throw new Error("Choose what to back up.");
+  if (scope === "files" && (!config || !confirmFiles || !["daily", "weekly", "manual"].includes(schedule))) {
+    throw new Error("Confirm the file backup destination and schedule before saving.");
+  }
   await settingsRepo.set("cloud_backup_auth", "pending");
-  await credentialVault.setMultiple({ ...values, cloud_backup_auth: auth });
+  await forgetFileBackupApproval();
+  if (scope === "files" && config) {
+    await approveFileBackups(config, schedule);
+    // A previous database copy, destination or plan doesn't protect these files.
+    values.cloud_backup_files_last_time = "";
+  }
+  await credentialVault.setMultiple({ ...values, cloud_backup_scope: scope, cloud_backup_auth: auth });
 }
 
 /** An unavailable workstation profile must not select a different credential source. */
@@ -138,14 +157,17 @@ function checkLocalShop() {
   }
 }
 
-/** Upload an encrypted backup to cloud storage. */
-export async function uploadCloudBackup(choice: "database" | { recovery: CloudConfig } = "database"): Promise<CloudBackupResult> {
+type UploadChoice = { recovery: CloudConfig } | { routine: CloudConfig; scope: string } | { scheduled: string; scope: string };
+
+/** A one-off recovery is independent of the saved routine backup policy. */
+export async function uploadCloudBackup(choice?: UploadChoice): Promise<CloudBackupResult> {
   try {
     checkLocalShop();
   } catch (err) {
     return { success: false, message: String(err), object_key: null, size_bytes: null };
   }
-  const config = await getCloudConfig();
+  const vals = await credentialVault.getMultiple([...CLOUD_KEYS, "cloud_backup_scope", "cloud_backup_schedule"]);
+  const config = cloudConfigFromSettings(vals);
   if (!config) {
     return { success: false, message: "Cloud backup not configured", object_key: null, size_bytes: null };
   }
@@ -154,12 +176,22 @@ export async function uploadCloudBackup(choice: "database" | { recovery: CloudCo
     const { invoke } = await import("@tauri-apps/api/core");
     const dbPath = await getDatabaseFilePath();
 
-    checkLocalShop();
-    const recovery = choice !== "database";
-    if (recovery && (config.aws_profile !== choice.recovery.aws_profile ||
-        (Object.keys(config) as (keyof CloudConfig)[]).some(key => config[key] !== choice.recovery[key]))) {
-      throw new Error("Cloud settings changed. Reopen Settings and confirm the recovery destination again.");
+    const scope = vals.cloud_backup_scope ?? "database";
+    const schedule = vals.cloud_backup_schedule ?? "manual";
+    const oneOff = choice && "recovery" in choice;
+    const approved = oneOff ? choice.recovery : choice && "routine" in choice ? choice.routine : null;
+    if ((approved && (config.aws_profile !== approved.aws_profile ||
+        (Object.keys(config) as (keyof CloudConfig)[]).some(key => config[key] !== approved[key]))) ||
+        (choice && "scope" in choice && choice.scope !== scope) ||
+        (choice && "scheduled" in choice && choice.scheduled !== schedule)) {
+      throw new Error("Cloud settings changed. Reopen Settings and confirm the backup destination again.");
     }
+    if (!oneOff && scope !== "database" && (scope !== "files" || !await fileBackupsApproved(config, schedule))) {
+      throw new Error("Shop file backups paused. Confirm the destination and schedule again in Cloud Backup.");
+    }
+    const recovery = oneOff || scope === "files";
+    checkLocalShop();
+    requireSettledRestore();
     const result = await invoke<CloudBackupResult>("cloud_backup_upload", {
       config,
       dbPath,
@@ -171,9 +203,13 @@ export async function uploadCloudBackup(choice: "database" | { recovery: CloudCo
       const { missing, external } = result.recovery;
       result.needsAttention = missing.length > 0 || external.length > 0;
       result.message = `Recovery uploaded. ${describeCoverage(result.recovery)}`;
+    } else if (result.success) {
+      result.message = "Database uploaded. Photos, artwork and stitch files were not included.";
     }
-    // A one-off recovery upload must not postpone the regular database backup.
-    if (result.success && !recovery) await settingsRepo.set("cloud_backup_last_time", new Date().toISOString());
+    // A scheduled upload can finish after the operator changes the file plan.
+    if (result.success && !oneOff && (!recovery || await fileBackupsApproved(config, schedule))) {
+      await settingsRepo.set(recovery ? "cloud_backup_files_last_time" : "cloud_backup_last_time", new Date().toISOString());
+    }
     await logCloudBackup(result);
 
     return result;
@@ -184,7 +220,8 @@ export async function uploadCloudBackup(choice: "database" | { recovery: CloudCo
       object_key: null,
       size_bytes: null,
     };
-    await logCloudBackup(result);
+    const includesFiles = (choice && "recovery" in choice) || vals.cloud_backup_scope === "files";
+    await logCloudBackup(includesFiles ? { ...result, message: backupFailureAdvice(result.message) } : result);
     return result;
   }
 }
@@ -196,7 +233,7 @@ export async function listCloudBackups(): Promise<CloudBackupEntry[]> {
 
   try {
     const { invoke } = await import("@tauri-apps/api/core");
-    return await invoke<CloudBackupEntry[]>("cloud_backup_list", {
+    const entries = await invoke<CloudBackupEntry[]>("cloud_backup_list", {
       request: {
         endpoint: config.endpoint,
         region: config.region,
@@ -207,9 +244,20 @@ export async function listCloudBackups(): Promise<CloudBackupEntry[]> {
         prefix: "bobbinboss/",
       },
     });
+    // Storage returns key order, usually oldest first, unlike our local history.
+    const time = (entry: CloudBackupEntry) => {
+      const value = Date.parse(entry.last_modified);
+      return Number.isFinite(value) ? value : -Infinity;
+    };
+    return entries.sort((a, b) => time(b) - time(a) || b.key.localeCompare(a.key));
   } catch (error) {
     throw new Error(error instanceof Error ? error.message : String(error));
   }
+}
+
+export function describeRecords({ customers, orders, designs }: ShopCounts): string {
+  const label = (n: number, kind: string) => `${n} ${kind}${n === 1 ? "" : "s"}`;
+  return [label(customers, "customer"), label(orders, "order"), label(designs, "design")].join(", ");
 }
 
 interface AppliedRestore {
@@ -222,15 +270,18 @@ interface AppliedRestore {
 export async function restoreCloudBackup(
   objectKey: string,
   signal?: AbortSignal,
-  reviewRecovery?: (coverage: RecoveryCoverage) => Promise<boolean>,
+  reviewBackup?: (records: ShopCounts, coverage?: RecoveryCoverage) => Promise<boolean>,
 ): Promise<CloudBackupResult> {
+  let restartRequired = false;
   try {
     return await withExclusiveRestore(async () => {
       checkLocalShop();
       const config = await getCloudConfig();
       if (!config) throw new Error("Cloud backup not configured");
       const { invoke, Resource } = await import("@tauri-apps/api/core");
-      const { rid, recovery } = await invoke<{ rid: number; recovery?: RecoveryCoverage }>("cloud_backup_restore", {
+      const { rid, records, recovery } = await invoke<{
+        rid: number; records: ShopCounts; recovery?: RecoveryCoverage;
+      }>("cloud_backup_restore", {
         request: { phase: "download", ...config, object_key: objectKey },
       });
 
@@ -240,43 +291,74 @@ export async function restoreCloudBackup(
         if (objectKey.endsWith(".recovery.enc") !== !!recovery) {
           throw new Error("Unexpected backup format. Nothing was changed.");
         }
-        if (recovery && !(await reviewRecovery?.(recovery))) {
-          throw new Error("Recovery cancelled. Nothing was changed.");
+        if (!records || ![records.customers, records.orders, records.designs].every(n => Number.isSafeInteger(n) && n >= 0)) {
+          throw new Error("Could not preview the backup. Nothing was changed.");
+        }
+        if (!(await reviewBackup?.(records, recovery))) {
+          throw new Error("Restore cancelled. Nothing was changed.");
         }
         checkLocalShop();
         signal?.throwIfAborted();
         const dbConfig = getActiveConfig();
         // A numeric user id can belong to a different person in the incoming shop.
         if (recovery) setTrustedWorkstationUserId(null);
+        await forgetFileBackupApproval();
         await closeDatabase();
         let failure: string | undefined;
         try {
           signal?.throwIfAborted();
           checkLocalShop();
-          applied = await invoke<AppliedRestore>("cloud_backup_restore", {
+          // A rejected IPC call cannot distinguish a failed dispatch from a
+          // successful commit whose response was lost. Do not reopen on either.
+          restartRequired = true;
+          useRestoreGuard.setState({ phase: "applying" });
+          const response = await invoke<AppliedRestore | { refused: string }>("cloud_backup_restore", {
             request: { phase: "apply", rid },
           });
+          if ("refused" in response && typeof response.refused === "string" && !("report" in response)) {
+            failure = response.refused;
+            restartRequired = false;
+          } else if ("report" in response && response.report?.databaseRestored === true && response.previous_database) {
+            applied = response;
+          } else {
+            throw new Error(UNKNOWN_RESTORE);
+          }
+          useRestoreGuard.setState({ phase: "idle" });
         } catch (err) {
+          if (restartRequired) {
+            useRestoreGuard.setState({ phase: "unknown" });
+            throw new Error(UNKNOWN_RESTORE);
+          }
           failure = String(err);
         }
 
         try {
           await initDatabase(dbConfig);
         } catch (err) {
+          restartRequired = true;
           const state = applied
             ? `The database was replaced. Previous database: ${applied.previous_database}.`
             : `Restore failed (${failure}).`;
           throw new Error(`${state} The database could not be reopened (${err}). Please restart the app.`);
         }
         if (!applied) throw new Error(failure || "No restore report was returned. Check the database before retrying.");
+        // Check the connection the UI actually uses, not another read of the staged file.
+        const reopened = await getShopCounts().catch(() => null);
+        if (!reopened || reopened.customers !== records.customers ||
+            reopened.orders !== records.orders || reopened.designs !== records.designs) {
+          const problem = reopened
+            ? `Record counts do not match. Backup: ${describeRecords(records)}. Reopened shop: ${describeRecords(reopened)}.`
+            : "Could not verify the reopened shop.";
+          throw new Error(`${problem} The database may have changed. Stop and restart before continuing. Previous database: ${applied.previous_database}`);
+        }
         const { message, needsAttention } = describeRestoreReport(applied.report);
         const scope = recovery
           ? `${describeCoverage(recovery)} Re-enter service credentials (including SMTP and cloud backup) in Settings. Portal links and sessions were reset.`
           : "Artwork and stitch files were not restored.";
         return {
-          success: true, needsAttention: needsAttention || !!recovery, recovery,
+          success: true, needsAttention: needsAttention || !!recovery, recovery, records, restartRequired,
           object_key: objectKey, size_bytes: applied.size_bytes,
-          message: `${message} ${scope} Restart the app before continuing. Previous database: ${applied.previous_database}`,
+          message: `${message} Reopened shop: ${describeRecords(records)} (excluding Trash). ${scope} Restart the app before continuing. Previous database: ${applied.previous_database}`,
         };
       } finally {
         // IPC can fail before Rust takes the download. If Rust already took
@@ -288,7 +370,7 @@ export async function restoreCloudBackup(
     return {
       success: false,
       message: err instanceof Error ? err.message : String(err),
-      object_key: objectKey,
+      object_key: objectKey, restartRequired,
       size_bytes: null,
     };
   }
@@ -313,32 +395,35 @@ export async function testCloudConnection(config: Omit<CloudConfig, "passphrase"
 // Scheduled cloud backup check (called on app startup)
 // ---------------------------------------------------------------------------
 
-/** Check if a scheduled cloud backup is due and run it if so. */
-export async function checkScheduledCloudBackup(): Promise<void> {
+// Strict Mode can start two boot effects before either upload has completed.
+let scheduleCheck: Promise<void> | undefined;
+export function checkScheduledCloudBackup(): Promise<void> {
+  scheduleCheck ??= runScheduledBackup().finally(() => { scheduleCheck = undefined; });
+  return scheduleCheck;
+}
+
+async function runScheduledBackup(): Promise<void> {
   if (getActiveConfig().backend !== "sqlite") return;
   const schedule = await getCloudBackupSchedule();
-  if (schedule === "manual") return;
+  if (schedule !== "daily" && schedule !== "weekly") return;
   // Startup initializes SQLite before a saved LAN preference can be applied.
   if (await settingsRepo.get("db_backend") === "postgres") return;
 
-  const configured = await isCloudConfigured();
-  if (!configured) return;
+  const scope = (await settingsRepo.get("cloud_backup_scope")) ?? "database";
+  const lastTime = scope === "files" ? await settingsRepo.get("cloud_backup_files_last_time") : await getLastCloudBackupTime();
+  const interval = (schedule === "weekly" ? 7 : 1) * 86_400_000;
+  if (lastTime && Date.now() - Date.parse(lastTime) < interval) return;
+  const result = await uploadCloudBackup({ scheduled: schedule, scope });
+  if (!result.success) recordSyncError("cloudBackup", backupFailureAdvice(result.message));
+  else if (result.needsAttention) recordSyncError("cloudBackup", result.message);
+  else recordSyncOk("cloudBackup");
+}
 
-  const lastTime = await getLastCloudBackupTime();
-  if (!lastTime) {
-    await uploadCloudBackup();
-    return;
-  }
-
-  const lastDate = new Date(lastTime);
-  const now = new Date();
-  const diffDays = (now.getTime() - lastDate.getTime()) / (1000 * 60 * 60 * 24);
-
-  if (schedule === "daily" && diffDays >= 1) {
-    await uploadCloudBackup();
-  } else if (schedule === "weekly" && diffDays >= 7) {
-    await uploadCloudBackup();
-  }
+// Never echo raw provider errors or private file paths into the sync badge.
+export function backupFailureAdvice(message: string | null): string {
+  if (message?.includes("128 MiB") || message?.includes("backup too large")) return "Shop backup too large. Use Full Export (Zip) on protected storage.";
+  if (message?.includes("backups paused")) return "File backups paused. Confirm the destination and schedule in Cloud Backup.";
+  return "Backup failed. Check your storage settings, sign-in and managed files.";
 }
 
 // ---------------------------------------------------------------------------
@@ -367,7 +452,7 @@ async function logCloudBackup(result: CloudBackupResult): Promise<void> {
 /** Get cloud backup history, newest first. */
 export async function getCloudBackupHistory(limit = 20): Promise<CloudBackupLogEntry[]> {
   return query<CloudBackupLogEntry>(
-    "SELECT * FROM cloud_backup_log ORDER BY created_at DESC LIMIT $1",
+    "SELECT * FROM cloud_backup_log ORDER BY created_at DESC, id DESC LIMIT $1",
     [limit]
   );
 }

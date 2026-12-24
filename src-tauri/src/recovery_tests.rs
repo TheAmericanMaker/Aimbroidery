@@ -80,6 +80,59 @@ fn business_logo_is_recovered_or_reported_without_rewriting_other_settings() {
 }
 
 #[test]
+fn historical_files_survive_without_the_original_shop() {
+    let temp = fixture();
+    let files: [(&str, &[u8]); 5] = [
+        ("designs/1/eagle.dst", b"retired stitch version"),
+        ("designs/2/cup.pes", STITCH),
+        ("images/designs/1/eagle.png", b"design artwork"),
+        ("proofs/eagle.pdf", b"approved proof"),
+        ("sewouts/1.jpg", b"sew-out photograph"),
+    ];
+    for (name, bytes) in files {
+        let path = temp.0.join(name);
+        fs::create_dir_all(path.parent().unwrap()).unwrap();
+        fs::write(path, bytes).unwrap();
+    }
+    fs::write(temp.0.join("images/private.png"), b"unlinked").unwrap();
+    Connection::open(temp.0.join("snapshot.db"))
+        .unwrap()
+        .execute(
+            "UPDATE design_files SET is_active=0, file_hash=?1 WHERE id=1",
+            [Content::measure(files[0].1).sha256],
+        )
+        .unwrap();
+    let bytes = build(&temp.0).unwrap();
+    drop(temp);
+    let coverage = Package::parse(&bytes).unwrap().coverage();
+    assert_eq!(coverage.included, files.len());
+    assert!(coverage.missing.is_empty() && coverage.external.is_empty());
+
+    let target = backup_security::SnapshotDir::create(&std::env::temp_dir()).unwrap();
+    let live = Connection::open(target.0.join(DB_FILENAME)).unwrap();
+    live.execute_batch("PRAGMA journal_mode=WAL; CREATE TABLE marker(v)")
+        .unwrap();
+    apply_download(&Download(bytes), &target.0, &target.0).unwrap();
+    let read = |sql: &str| {
+        let path: String = live.query_row(sql, [], |row| row.get(0)).unwrap();
+        assert!(path.starts_with("recovered-"));
+        fs::read(target.0.join(path)).unwrap()
+    };
+    let queries = [
+        "SELECT file_path FROM design_files WHERE id=1 AND is_active=0",
+        "SELECT file_path FROM design_files WHERE id=2",
+        "SELECT file_path FROM images WHERE id=1",
+        "SELECT proof_file_path FROM design_approvals WHERE id=1",
+        "SELECT photo_path FROM sew_outs WHERE id=1",
+    ];
+    for (query, (_, expected)) in queries.into_iter().zip(files) {
+        assert_eq!(read(query), expected);
+    }
+    // The legacy direct photo link and gallery share one file.
+    assert_eq!(read("SELECT file_path FROM images WHERE id=2"), files[4].1);
+}
+
+#[test]
 fn refuses_a_stitch_file_that_changed_after_import() {
     let temp = fixture();
     fs::write(temp.0.join("designs/2/cup.pes"), b"wrong version").unwrap();

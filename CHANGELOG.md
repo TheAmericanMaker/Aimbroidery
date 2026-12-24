@@ -2,17 +2,21 @@
 
 ## [Unreleased]
 
-## [1.1.5] - 2026-12-20 (prerelease)
+## [1.1.5] - 2026-12-22
 
-**This backup fix is primarily for Linux users.** It includes the changes from the unpublished 1.1.4 build below. Earlier Linux full backups may omit the shop database or contain a stale copy. Keep an independent copy of your shop data before upgrading, then make a fresh full backup and verify it on a separate test profile.
+**Before updating, keep a separate private copy of your database and shop files.** Earlier Linux full backups may omit the database or contain a stale copy. After updating, make a fresh full backup and verify a recent order, its artwork and stitch file in a separate test profile. This release includes the changes from the unpublished 1.1.4 build below.
 
-**Windows needs further validation.** Windows and macOS were not affected by the Linux database location bug, but the new recovery workflow is cross-platform. Native Windows install, upgrade and restore testing is still pending, as is macOS desktop validation. This prerelease is available by manual download only.
+**Testing limits:** A report of missing records after cloud restore on Windows has not yet been verified with these changes on native Windows. Windows and macOS desktop validation is still pending.
 
 ### Added
+- **Shop records + files** is an opt-in choice for Cloud Backup Now and daily or weekly uploads. Confirm the destination and frequency on this computer to include managed photos, artwork, proofs, sew-out images, earlier stitch versions and the business logo. Existing schedules remain database-only. Each encrypted package has a 128 MiB limit; the app reports missing and external files rather than claiming complete coverage.
+- **Upload Recovery** creates a one-time encrypted SQLite and managed-file package without changing a database-only schedule. Review included counts, missing files and external links before replacing the local shop.
 - **Temporary Amazon S3 login** uses a named AWS CLI login session directly from the desktop through the AWS SDK. No AWS keys or session tokens need to be pasted into the app. Existing access-key connections remain supported.
-- **Upload Recovery** creates a one-time encrypted SQLite and managed-file package. Review included counts, missing files and external links before replacing the local shop. Scheduled and standard uploads remain database-only.
 
 ### Fixed
+- Photo and stitch imports now stop if the file cannot be saved. Importing a new version or logo no longer overwrites earlier file bytes. Sew-out photos can be added and viewed on the design page.
+- Cloud backups now appear newest first, with local times and the last upload marked. Review the selected backup’s customer, order and design counts before replacing the shop. Restore reports a mismatch rather than success if the reopened shop has different counts.
+- If the desktop loses the result of a cloud database replacement, it stops shop access and asks for a restart instead of assuming it is safe to retry.
 - Saving general settings no longer reverts a separately saved cloud backup destination, credentials or schedule.
 - Self-managed cloud restore now checks the downloaded SQLite database, saves a separate recovery copy and waits for the replacement to finish before reopening. Settings explains credential re-entry and which files each backup includes. Fixed S3 client initialization and the connection check.
 

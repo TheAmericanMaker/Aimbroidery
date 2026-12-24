@@ -1,4 +1,4 @@
-import { mkdir, writeFile, BaseDirectory, exists } from "@tauri-apps/plugin-fs";
+import { storeManagedFile } from "./managedFiles";
 import { convertFileSrc } from "@tauri-apps/api/core";
 import { appDataDir } from "@tauri-apps/api/path";
 import { query, execute } from "./database";
@@ -30,24 +30,7 @@ export async function saveImage(
   file: File,
   isPrimary = false
 ): Promise<number> {
-  const buffer = await file.arrayBuffer();
-  const hashBuffer = await crypto.subtle.digest("SHA-256", buffer);
-  const hashArray = Array.from(new Uint8Array(hashBuffer));
-  const fileHash = hashArray.map((b) => b.toString(16).padStart(2, "0")).join("");
-
-  const storagePath = "images";
-  const fileName = `${fileHash.slice(0, 8)}_${file.name}`;
-  const filePath = `${storagePath}/${fileName}`;
-
-  try {
-    const dirExists = await exists(storagePath, { baseDir: BaseDirectory.AppData });
-    if (!dirExists) {
-      await mkdir(storagePath, { baseDir: BaseDirectory.AppData, recursive: true });
-    }
-    await writeFile(filePath, new Uint8Array(buffer), { baseDir: BaseDirectory.AppData });
-  } catch (err) {
-    console.error("Failed to write image to disk:", err);
-  }
+  const { filePath, fileHash } = await storeManagedFile("images", file);
 
   // If marking as primary, unset other primaries for this entity
   if (isPrimary) {
@@ -100,6 +83,13 @@ export async function getPrimaryImage(
 }
 
 export async function deleteImage(imageId: number): Promise<void> {
+  // Older sew-outs also hold a direct link that startup would backfill again.
+  await execute(
+    `UPDATE sew_outs SET photo_path = NULL WHERE EXISTS (
+       SELECT 1 FROM images WHERE images.id = $1 AND entity_type = 'sew_out'
+       AND entity_id = sew_outs.id AND file_path = sew_outs.photo_path
+     )`, [imageId]
+  );
   await execute("DELETE FROM images WHERE id = $1", [imageId]);
 }
 
@@ -112,27 +102,7 @@ export async function setImagePrimary(imageId: number, entityType: string, entit
 }
 
 export async function saveLogoFile(file: File): Promise<string> {
-  const buffer = await file.arrayBuffer();
-  const hashBuffer = await crypto.subtle.digest("SHA-256", buffer);
-  const hashArray = Array.from(new Uint8Array(hashBuffer));
-  const fileHash = hashArray.map((b) => b.toString(16).padStart(2, "0")).join("");
-
-  const storagePath = "images";
-  const fileName = `${fileHash.slice(0, 8)}_${file.name}`;
-  const filePath = `${storagePath}/${fileName}`;
-
-  try {
-    const dirExists = await exists(storagePath, { baseDir: BaseDirectory.AppData });
-    if (!dirExists) {
-      await mkdir(storagePath, { baseDir: BaseDirectory.AppData, recursive: true });
-    }
-    await writeFile(filePath, new Uint8Array(buffer), { baseDir: BaseDirectory.AppData });
-  } catch (err) {
-    console.error("Failed to write logo to disk:", err);
-    throw err;
-  }
-
-  return filePath;
+  return (await storeManagedFile("images", file)).filePath;
 }
 
 export async function getDesignThumbnailMap(

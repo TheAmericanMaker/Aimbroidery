@@ -6,6 +6,8 @@ import { revealItemInDir } from "@tauri-apps/plugin-opener";
 import { query, execute, closeDatabase, getActiveConfig, initDatabase } from "./database";
 
 import { getDatabaseFilePath } from "./dbFile";
+import { requireSettledRestore } from "./restoreGuard";
+import { forgetFileBackupApproval } from "./fileBackupConsent";
 import { clearKeyCache } from "./localEncryption";
 import { PROVIDERS } from "./ai/providerCatalog";
 
@@ -183,6 +185,7 @@ export function describeRestoreReport(report: FullRestoreReport): {
 // replacement behind the one the operator is currently waiting for.
 let restoring = false;
 export async function withExclusiveRestore<T>(restore: () => Promise<T>): Promise<T> {
+  requireSettledRestore();
   if (restoring) throw new Error("A restore is already in progress.");
   restoring = true;
   try {
@@ -222,6 +225,7 @@ export async function importFullBackup(): Promise<FullRestoreReport | null> {
 
   return withExclusiveRestore(async () => {
     const dbConfig = getActiveConfig();
+    await forgetFileBackupApproval();
     await closeDatabase();
     return applyFullBackupRestore(sourcePath, dbConfig);
   });
