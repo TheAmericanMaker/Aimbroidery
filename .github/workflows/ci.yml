@@ -53,7 +53,7 @@ jobs:
 
       # Same pin as release.yml: the notices file is compared byte-for-byte.
       - name: Install cargo-about
-        uses: taiki-e/install-action@b1bff72f9b577aab3eca17ec2d85fb5926c2c457 # v2
+        uses: taiki-e/install-action@72c3ce8c13229c05980c8b8d810f42bc12148908 # v2
         with:
           tool: cargo-about@0.9.1
 

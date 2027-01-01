@@ -68,7 +68,7 @@ jobs:
       # change which files they treat as license texts (0.9.2 picks up a C header
       # from `ring`), so bump this together with a regenerated notices file.
       - name: Install cargo-about
-        uses: taiki-e/install-action@b1bff72f9b577aab3eca17ec2d85fb5926c2c457 # v2
+        uses: taiki-e/install-action@72c3ce8c13229c05980c8b8d810f42bc12148908 # v2
         with:
           tool: cargo-about@0.9.1
 
@@ -94,7 +94,7 @@ jobs:
 
       # ── Build & Release ──────────────────────────────────────────────
       - name: Build Tauri app
-        uses: tauri-apps/tauri-action@84b9d35b5fc46c1e45415bdb6144030364f7ebc5 # v0
+        uses: tauri-apps/tauri-action@2bdb93444bec41549fade7826d20ae1631b599eb # v1.0.1
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
